@@ -43,6 +43,15 @@ Open http://localhost:3000. To change pages and see the result at once, run `npm
 while the API is running. The API creates missing tables on its first start, and an `admin`
 account with the password from `ADMIN_PASSWORD`.
 
+### Tests
+
+```bash
+cd server && mvn test
+```
+
+They need no MySQL: each run uses an empty database in memory. They cover booking, people booking the
+same time at once, invoices, working hours and who may see what.
+
 ### Demo data
 
 Add `DEMO_PASSWORD=...` to `server/.env`, then run:
@@ -66,6 +75,7 @@ Dates are counted from today, so run it again on the day of a demonstration. Nev
 | `file_reports` | Files attached to a record |
 | `payments` | Invoices. Completing a visit creates an unpaid one; reception marks it as paid |
 | `notifications` | Messages to users |
+| `profile_pictures` | Profile pictures, kept here so they survive a restart of the host |
 | `health_tips`, `campaigns` | Public health information |
 | `audit_logs` | Reserved, not used yet |
 
