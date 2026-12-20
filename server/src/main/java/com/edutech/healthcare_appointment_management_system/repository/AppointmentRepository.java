@@ -66,6 +66,11 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
     @EntityGraph(attributePaths = {"patient", "doctor"})
     org.springframework.data.domain.Page<Appointment> findAll(org.springframework.data.domain.Pageable pageable);
 
+    /** Nobody can be with two doctors at once. */
+    @Query("SELECT COUNT(a) > 0 FROM Appointment a WHERE a.patient.id = :patientId AND a.appointmentTime = :time "
+            + "AND UPPER(a.status) IN ('PENDING', 'SCHEDULED')")
+    boolean hasOpenVisitAt(@Param("patientId") Long patientId, @Param("time") LocalDateTime time);
+
     boolean existsByDoctorIdAndPatientId(Long doctorId, Long patientId);
 
     long countByPatientIdAndStatus(Long patientId, String status);
@@ -73,7 +78,7 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
     long countByPatientIdAndAppointmentTimeAfter(Long patientId, LocalDateTime time);
 
     @Query("SELECT COUNT(a) FROM Appointment a WHERE a.doctor.id = :doctorId AND a.appointmentTime > :now "
-            + "AND UPPER(a.status) NOT IN ('CANCELLED', 'COMPLETED')")
+            + "AND UPPER(a.status) NOT IN ('CANCELLED', 'COMPLETED', 'NO_SHOW')")
     long countUpcomingForDoctor(@Param("doctorId") Long doctorId, @Param("now") LocalDateTime now);
 
     long countByDoctorIdAndAppointmentTimeBetween(Long doctorId, LocalDateTime start, LocalDateTime end);
@@ -85,10 +90,10 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
             + "FROM Appointment a JOIN a.doctor d GROUP BY d.name")
     List<Object[]> summarizeByDoctor();
 
-    /** One row per day that has appointments: date, all, completed, cancelled. Native because JPQL has no DATE(). */
+    /** One row per day that has appointments: date, all, completed, cancelled or missed. Native because JPQL has no DATE(). */
     @Query(value = "SELECT DATE(appointment_time), COUNT(*), "
             + "SUM(CASE WHEN UPPER(status) = 'COMPLETED' THEN 1 ELSE 0 END), "
-            + "SUM(CASE WHEN UPPER(status) = 'CANCELLED' THEN 1 ELSE 0 END) "
+            + "SUM(CASE WHEN UPPER(status) IN ('CANCELLED', 'NO_SHOW') THEN 1 ELSE 0 END) "
             + "FROM appointments WHERE appointment_time >= :start AND appointment_time < :end "
             + "GROUP BY DATE(appointment_time)", nativeQuery = true)
     List<Object[]> countPerDay(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);

@@ -34,7 +34,7 @@ public class Appointment {
     private LocalDateTime appointmentTime;
 
     @Column(nullable = false)
-    private String status; // Pending, Completed, Cancelled
+    private String status; // SCHEDULED or Pending, then COMPLETED, CANCELLED or NO_SHOW
 
     @Column(columnDefinition = "TEXT")
     private String problem;
@@ -46,6 +46,11 @@ public class Appointment {
     @javax.persistence.Transient
     @JsonIgnore
     private MedicalRecord medicalRecord;
+
+    /** Filled in for the doctor's list only, so it is left out everywhere else. */
+    @javax.persistence.Transient
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private Boolean hasRecord;
 
     @Column(updatable = false)
     private LocalDateTime createdAt;
@@ -74,6 +79,14 @@ public class Appointment {
 
     public static AppointmentBuilder builder() {
         return new AppointmentBuilder();
+    }
+
+    public Boolean getHasRecord() {
+        return hasRecord;
+    }
+
+    public void setHasRecord(Boolean hasRecord) {
+        this.hasRecord = hasRecord;
     }
 
     public Long getId() {

@@ -5,7 +5,7 @@ export const FILTERS = [
   { value: 'ALL', label: 'All' },
   { value: 'UPCOMING', label: 'Upcoming' },
   { value: 'COMPLETED', label: 'Completed' },
-  { value: 'CANCELLED', label: 'Cancelled' },
+  { value: 'CANCELLED', label: 'Cancelled or missed' },
 ] as const;
 export type Filter = (typeof FILTERS)[number]['value'];
 
@@ -13,8 +13,12 @@ export type Filter = (typeof FILTERS)[number]['value'];
 export const filterFrom = (asked: string | null): Filter => FILTERS.find(f => f.value === asked)?.value ?? 'ALL';
 
 export const statusOf = (a: Appointment) => (a.status || '').toUpperCase();
-export const isOpen = (a: Appointment) => !['COMPLETED', 'CANCELLED'].includes(statusOf(a));
+export const isOpen = (a: Appointment) => !['COMPLETED', 'CANCELLED', 'NO_SHOW'].includes(statusOf(a));
 export const isUpcoming = (a: Appointment) => isOpen(a) && toDate(a.appointmentTime).getTime() > Date.now();
+
+export const hasStarted = (a: Appointment) => toDate(a.appointmentTime).getTime() <= Date.now();
+/** A visit can begin on its day, also a little early, and stays possible afterwards. */
+export const canStart = (a: Appointment) => isOpen(a) && a.appointmentTime.slice(0, 10) <= localDay();
 
 /** Upcoming first (soonest on top), then everything else, newest first. */
 export function sortAppointments(list: Appointment[]): Appointment[] {
@@ -27,6 +31,7 @@ export function sortAppointments(list: Appointment[]): Appointment[] {
 export function filterByStatus(list: Appointment[], filter: Filter): Appointment[] {
   if (filter === 'ALL') return list;
   if (filter === 'UPCOMING') return list.filter(isUpcoming);
+  if (filter === 'CANCELLED') return list.filter(a => ['CANCELLED', 'NO_SHOW'].includes(statusOf(a)));
   return list.filter(a => statusOf(a) === filter);
 }
 

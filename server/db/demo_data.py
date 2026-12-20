@@ -336,22 +336,20 @@ for n, v in enumerate(visits, 1):
     if v['status'] != 'CANCELLED':
         slots.append((v['at'].date(), (v['at'] + dt.timedelta(minutes=30)).time(), True, v['at'].time(), f"@d+{v['d'] + 1}"))
     if done:
-        # Today's newest visits have no record yet, so the doctor has something to write in the demo
-        if v['at'].date() < TODAY or v['no'] % 2 == 0 and v['d'] >= KEY_DOCTORS:
-            height, weight = body(v['p'])
-            if case[9]:
-                high, low = case[9]
-                drop = min(v['no'] * 7, max(0, high - 124))     # treated blood pressure comes down visit by visit
-                bp = f'{high - drop + rnd.randint(-3, 3)}/{low - drop // 2 + rnd.randint(-2, 2)}'
-            else:
-                bp = f'{rnd.randint(94, 106)}/{rnd.randint(58, 68)}'
-            sugar = max(112, 186 - 18 * v['no']) if 'diabetes' in case[2] else None
-            better = not case[9] or high - drop < 136
-            change = 'Feels better since the last visit.' if case[3] else 'No change since the last visit.'
-            symptoms = case[1] if not follow_up else change if case[1].startswith('No complaints') else f'{change} First visit: {case[1][0].lower() + case[1][1:]}'
-            records.append((patient[2], patient[3] or 'None known', bp, case[2] + ((', under control' if better else ', improving') if follow_up and case[8] and case[3] else ''), height, case[4],
-                            v['at'] + dt.timedelta(minutes=20), sugar, symptoms, weight + rnd.choice([-1, 0, 0, 1]), f'@a+{n}', f"@d+{v['d'] + 1}", f"@p+{v['p'] + 1}"))
-            medicines += [(f'@r+{len(records)}', m[1], m[2], m[0], m[4], m[3]) for m in case[3]]
+        height, weight = body(v['p'])
+        if case[9]:
+            high, low = case[9]
+            drop = min(v['no'] * 7, max(0, high - 124))     # treated blood pressure comes down visit by visit
+            bp = f'{high - drop + rnd.randint(-3, 3)}/{low - drop // 2 + rnd.randint(-2, 2)}'
+        else:
+            bp = f'{rnd.randint(94, 106)}/{rnd.randint(58, 68)}'
+        sugar = max(112, 186 - 18 * v['no']) if 'diabetes' in case[2] else None
+        better = not case[9] or high - drop < 136
+        change = 'Feels better since the last visit.' if case[3] else 'No change since the last visit.'
+        symptoms = case[1] if not follow_up else change if case[1].startswith('No complaints') else f'{change} First visit: {case[1][0].lower() + case[1][1:]}'
+        records.append((patient[2], patient[3] or 'None known', bp, case[2] + ((', under control' if better else ', improving') if follow_up and case[8] and case[3] else ''), height, case[4],
+                        v['at'] + dt.timedelta(minutes=20), sugar, symptoms, weight + rnd.choice([-1, 0, 0, 1]), f'@a+{n}', f"@d+{v['d'] + 1}", f"@p+{v['p'] + 1}"))
+        medicines += [(f'@r+{len(records)}', m[1], m[2], m[0], m[4], m[3]) for m in case[3]]
         recent = (TODAY - v['at'].date()).days < 9
         state = 'PAID' if not recent or rnd.random() > 0.2 else 'FAILED' if rnd.random() < 0.25 else 'PENDING'
         payments.append((doctor[3], v['at'] + dt.timedelta(minutes=35) if state == 'PAID' else None, state, f'@a+{n}', f"@d+{v['d'] + 1}"))

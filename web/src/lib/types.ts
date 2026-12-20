@@ -31,6 +31,8 @@ export interface Appointment {
   status: string;
   notes?: string;
   fee?: number;
+  /** Only in the doctor's own list. */
+  hasRecord?: boolean;
 }
 
 export interface Medicine { medicationName: string; dosage: string; frequency: string; route: string; purpose: string; }

@@ -121,4 +121,38 @@ class BookingTest extends ApiTest {
                 get("/api/patient/appointments", patient).body.get(0).get("appointmentTime").asText().replace(' ', 'T')));
         assertEquals(409, book(patient(), doctor, monday(10, 0)).status, "the old time is still taken");
     }
+
+    @Test
+    void aPatientCannotBeWithTwoDoctorsAtOnce() throws Exception {
+        Person patient = patient();
+        long first = book(patient, doctor(), monday(10, 0)).body.get("id").asLong();
+        Person other = doctor();
+        assertEquals(409, book(patient, other, monday(10, 0)).status);
+        assertEquals(200, book(patient, other, monday(10, 30)).status);
+        assertEquals(409, move(reception(), first, monday(10, 30)).status);
+    }
+
+    @Test
+    void onePatientBookingTwoDoctorsAtOnceGetsOnlyOne() throws Exception {
+        Person patient = patient();
+        List<Person> doctors = List.of(doctor(), doctor());
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            for (int round = 0; round < 10; round++) {
+                LocalDateTime time = monday(11, 0).plusWeeks(round);
+                CountDownLatch start = new CountDownLatch(1);
+                List<Future<Integer>> answers = new ArrayList<>();
+                for (Person doctor : doctors) {
+                    answers.add(pool.submit(() -> {
+                        start.await();
+                        return book(patient, doctor, time).status;
+                    }));
+                }
+                start.countDown();
+                assertEquals(200 + 409, answers.get(0).get() + answers.get(1).get());
+            }
+        } finally {
+            pool.shutdown();
+        }
+    }
 }

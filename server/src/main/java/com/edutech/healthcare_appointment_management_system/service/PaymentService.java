@@ -50,6 +50,10 @@ public class PaymentService {
     public Payment settleWithExtra(Long appointmentId, double extra) {
         Appointment appointment = appointmentRepository.findLockedById(appointmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Appointment not found with id: " + appointmentId));
+        if (!"COMPLETED".equalsIgnoreCase(appointment.getStatus())) {
+            throw new IllegalStateException("Only a completed visit can be billed");
+        }
+        if (extra < 0) throw new IllegalArgumentException("The extra charge cannot be below zero");
         Payment payment = paymentRepository.findFirstByAppointmentId(appointmentId).orElseGet(Payment::new);
         if ("PAID".equals(payment.getStatus())) {
             throw new IllegalStateException("The invoice of this visit is already paid");

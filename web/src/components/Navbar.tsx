@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { clearAllDrafts } from '@/lib/draft';
 import { api } from '@/lib/api';
 import { toDate, titleCase } from '@/lib/format';
 import { homePage, ownPhoto, signOut, useUser } from '@/lib/session';
@@ -161,7 +162,7 @@ function AccountArea({ username, role }: { username: string; role: Role }) {
         {open === 'account' && (
           <div className="popup account-menu">
             <button type="button" onClick={() => { setOpen(null); router.push('/profile'); }}>Profile</button>
-            <button type="button" onClick={() => signOut(true)}>Sign out</button>
+            <button type="button" onClick={() => { clearAllDrafts(); signOut(true); }}>Sign out</button>
           </div>
         )}
       </div>

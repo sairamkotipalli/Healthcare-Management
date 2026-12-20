@@ -1,8 +1,9 @@
 'use client';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Field } from '@/components/Field';
 import { api } from '@/lib/api';
+import { clearDraft, readDraft, saveDraft } from '@/lib/draft';
 import { toast } from '@/lib/toast';
 import type { Medicine } from '@/lib/types';
 
@@ -19,7 +20,9 @@ type Name = keyof typeof EMPTY;
 const REQUIRED: Name[] = ['age', 'weight', 'height', 'bp', 'symptoms', 'diagnosis'];
 const NUMBERS: Name[] = ['age', 'weight', 'height'];
 
-/** Form a doctor fills in after a completed visit: examination, diagnosis and any number of medicines, or none. */
+interface Draft { values: typeof EMPTY; medicines: Medicine[]; noMedicines: boolean; }
+
+/** Form a doctor fills in during a visit: examination, diagnosis and prescription. Saving it completes the visit. */
 export function RecordForm() {
   const { id } = useParams<{ id: string }>();
   const patientName = useSearchParams().get('patientName');
@@ -28,9 +31,25 @@ export function RecordForm() {
   const [values, setValues] = useState(EMPTY);
   const [medicines, setMedicines] = useState<(Medicine & { key: number })[]>([]);
   const nextKey = useRef(0);
+  const [noMedicines, setNoMedicines] = useState(false);   // an empty prescription has to be a decision
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  // The sign-in ends after a while and a visit can take longer, so typed text must survive signing in again
+  useEffect(() => {
+    const draft = readDraft<Draft>(id);
+    if (!draft) return;
+    setValues(draft.values);
+    setMedicines(draft.medicines.map(m => ({ ...m, key: nextKey.current++ })));
+    setNoMedicines(draft.noMedicines);
+  }, [id]);
+  useEffect(() => {
+    if (medicines.length || noMedicines || Object.values(values).some(Boolean)) {
+      saveDraft(id, { values, medicines: medicines.map(({ key, ...medicine }) => medicine), noMedicines } satisfies Draft);
+    }
+  }, [id, values, medicines, noMedicines]);
+
+  const undecided = !medicines.length && !noMedicines;
   const wrong = (name: Name) => REQUIRED.includes(name) && (!values[name].trim() || (NUMBERS.includes(name) && !(Number(values[name]) > 0)));
   const input = (name: Name) => ({
     id: `rec-${name}`,
@@ -40,12 +59,12 @@ export function RecordForm() {
     onChange: (event: { target: { value: string } }) => setValues(all => ({ ...all, [name]: event.target.value })),
   });
 
-  const addMedicine = () => setMedicines(all => [...all, { key: nextKey.current++, medicationName: '', dosage: '', frequency: '', route: '', purpose: '' }]);
+  const addMedicine = () => { setNoMedicines(false); setMedicines(all => [...all, { key: nextKey.current++, medicationName: '', dosage: '', frequency: '', route: '', purpose: '' }]); };
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     setChecked(true);
-    if (REQUIRED.some(wrong) || medicines.some(m => MEDICINE_FIELDS.some(f => !m[f.name].trim()))) {
+    if (undecided || REQUIRED.some(wrong) || medicines.some(m => MEDICINE_FIELDS.some(f => !m[f.name].trim()))) {
       // Take the doctor to the first gap, once React has marked the fields
       requestAnimationFrame(() => form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
       return;
@@ -57,9 +76,11 @@ export function RecordForm() {
         body: {
           ...values, age: Number(values.age), weight: Number(values.weight), height: Number(values.height),
           prescription: medicines.map(({ key, ...medicine }) => medicine),
+          noMedicinesNeeded: noMedicines,
         },
       });
-      toast.success('Medical record saved');
+      clearDraft(id);
+      toast.success('Visit completed and record saved');
       router.push('/doctor/appointments');
     } catch {
       setBusy(false);
@@ -79,7 +100,7 @@ export function RecordForm() {
     <>
       <header className="page-header">
         <div>
-          <h1>Medical record</h1>
+          <h1>Visit</h1>
           <p className="page-subtitle">{patientName && `${patientName}, `}appointment no. {id}</p>
         </div>
       </header>
@@ -105,7 +126,15 @@ export function RecordForm() {
             <h2>Prescription</h2>
             <button type="button" className="btn btn-sm btn-outline" onClick={addMedicine}>Add medicine</button>
           </div>
-          {!medicines.length && <p className="empty-state">No medicines. Add one if the patient needs it.</p>}
+          {!medicines.length && (
+            <div className="card-body">
+              <label className="check">
+                <input type="checkbox" id="rec-no-medicines" checked={noMedicines} aria-invalid={checked && undecided} onChange={event => setNoMedicines(event.target.checked)} />
+                No medicines needed
+              </label>
+              {checked && undecided && <p className="invalid-feedback">Add a medicine, or tick this box.</p>}
+            </div>
+          )}
           {medicines.map((medicine, i) => (
             <fieldset key={medicine.key} className="card-body medicine">
               <legend className="sr-only">Medicine {i + 1}</legend>
@@ -124,8 +153,8 @@ export function RecordForm() {
         <section className="card card-body">
           {area('notes', 'Instructions for the patient')}
           <div className="form-actions">
-            <button type="button" className="btn btn-outline" onClick={() => router.push('/doctor/appointments')}>Cancel</button>
-            <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Saving...' : 'Save record'}</button>
+            <button type="button" className="btn btn-outline" onClick={() => router.push('/doctor/appointments')}>Back to appointments</button>
+            <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Saving...' : 'Complete visit'}</button>
           </div>
         </section>
       </form>

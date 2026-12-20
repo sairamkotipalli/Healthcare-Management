@@ -73,7 +73,7 @@ Dates are counted from today, so run it again on the day of a demonstration. Nev
 | `doctor_availability` | Time slots; a booked slot cannot be booked again |
 | `medical_records`, `medical_record_prescriptions` | Result of a visit and its medicines |
 | `file_reports` | Files attached to a record |
-| `payments` | Invoices. Completing a visit creates an unpaid one; reception marks it as paid |
+| `payments` | Invoices. Saving the medical record completes a visit and creates an unpaid one; reception marks it as paid |
 | `notifications` | Messages to users |
 | `profile_pictures` | Profile pictures, kept here so they survive a restart of the host |
 | `health_tips`, `campaigns` | Public health information |

@@ -22,7 +22,9 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import com.edutech.healthcare_appointment_management_system.entity.Appointment;
 import com.edutech.healthcare_appointment_management_system.entity.Doctor;
+import com.edutech.healthcare_appointment_management_system.repository.AppointmentRepository;
 import com.edutech.healthcare_appointment_management_system.repository.DoctorRepository;
 import com.edutech.healthcare_appointment_management_system.repository.PatientRepository;
 
@@ -40,6 +42,7 @@ abstract class ApiTest {
     @Autowired ObjectMapper json;
     @Autowired DoctorRepository doctors;
     @Autowired PatientRepository patients;
+    @Autowired AppointmentRepository appointments;
 
     /** Someone who is signed in. id is the patient or doctor number; reception has none. */
     static class Person {
@@ -118,6 +121,20 @@ abstract class ApiTest {
     Answer setStatus(Person doctor, long visit, String status) throws Exception {
         return send("PUT", "/api/doctor/appointments/" + visit + "/status?status=" + status, doctor, null);
     }
+
+    /** Booking only accepts future times, so this moves a booked visit to a minute ago. */
+    void letItStart(long visit) {
+        Appointment appointment = appointments.findById(visit).orElseThrow();
+        appointment.setAppointmentTime(LocalDateTime.now().minusMinutes(1));
+        appointments.save(appointment);
+    }
+
+    Answer writeRecord(Person doctor, long visit, Map<String, Object> record) throws Exception {
+        return send("POST", "/api/doctor/appointments/" + visit + "/medicalrecord", doctor, record);
+    }
+
+    /** The smallest record that completes a visit. */
+    static final Map<String, Object> RECORD = Map.of("diagnosis", "Migraine", "noMedicinesNeeded", true);
 
     /** A working day that is always in the future. */
     static LocalDateTime monday(int hour, int minute) {

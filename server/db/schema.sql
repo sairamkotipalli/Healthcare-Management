@@ -2,7 +2,7 @@
 -- Tables are in alphabetical order, so some refer to tables created further down
 SET FOREIGN_KEY_CHECKS = 0;
 
--- Visits. Status is SCHEDULED or Pending (to come), COMPLETED or CANCELLED; the fee is fixed when booking.
+-- Visits. Status is SCHEDULED or Pending (to come), COMPLETED, CANCELLED or NO_SHOW; the fee is fixed when booking.
 -- is_reminded30m/5m record which reminders were sent, so none goes out twice.
 -- Indexes: date range reports; reminders by status and time; one doctor's schedule; one patient's visits.
 CREATE TABLE `appointments` (

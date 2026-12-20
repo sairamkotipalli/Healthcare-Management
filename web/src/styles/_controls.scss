@@ -96,6 +96,10 @@ select.form-control {
 }
 .form-control + .form-control { margin-top: 0.5rem; }
 
+.check {
+  display: flex; align-items: center; gap: 0.6rem; min-height: 44px; cursor: pointer;
+  input { width: 20px; height: 20px; accent-color: var(--primary); }
+}
 .invalid-feedback { display: block; margin-top: 0.3rem; color: var(--danger); font-size: 0.925rem; }
 .required { color: var(--danger); }
 

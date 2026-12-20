@@ -35,7 +35,7 @@ public class PaymentController {
 
     @GetMapping("/patient/{patientId}")
     public ResponseEntity<List<Payment>> getPatientPayments(@PathVariable Long patientId) {
-        return ResponseEntity.ok(paymentRepository.findAll());
+        return ResponseEntity.ok(paymentRepository.findByAppointmentPatientIdOrderByIdDesc(patientId));
     }
 
     @PostMapping("/{id}/pay")

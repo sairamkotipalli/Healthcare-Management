@@ -75,6 +75,7 @@ public class ProfileController {
         User user = userService.findByUsername(username);
         // Before anything is saved, so a refused request changes nothing
         if (dto.getWorkingHours() != null) WorkingHours.checked(dto.getWorkingHours());
+        if (dto.getConsultationFee() != null && dto.getConsultationFee() < 0) throw new IllegalArgumentException("The fee cannot be below zero");
 
         if (dto.getEmail() != null) user.setEmail(dto.getEmail());
         userRepository.save(user);

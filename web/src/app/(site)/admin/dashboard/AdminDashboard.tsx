@@ -16,7 +16,7 @@ export function AdminDashboard() {
   const states = [
     { key: 'completed', label: 'Completed', count: sum('completed') },
     { key: 'open', label: 'Not completed yet', count: sum('open') },
-    { key: 'cancelled', label: 'Cancelled', count: sum('cancelled') },
+    { key: 'cancelled', label: 'Cancelled or missed', count: sum('cancelled') },
   ];
   const total = states.reduce((all, s) => all + s.count, 0);
   const columns = days.map((d, i) => ({
@@ -24,7 +24,7 @@ export function AdminDashboard() {
     // A date under every column would not fit, so name one a week, counted back from today
     tick: (days.length - 1 - i) % 7 === 0 ? formatDate(`${d.date}T00:00`, 'd MMM') : undefined,
     value: d.completed + d.open + d.cancelled,
-    detail: `${d.completed} completed, ${d.cancelled} cancelled`,
+    detail: `${d.completed} completed, ${d.cancelled} cancelled or missed`,
   }));
 
   const revenue = stats?.revenuePerDoctor ?? {};

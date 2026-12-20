@@ -15,6 +15,7 @@ import com.edutech.healthcare_appointment_management_system.repository.DoctorRep
 import com.edutech.healthcare_appointment_management_system.repository.MedicalRecordRepository;
 import com.edutech.healthcare_appointment_management_system.repository.PatientRepository;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /** Medical records and the rules for who may read them. */
@@ -26,6 +27,7 @@ public class MedicalRecordService {
     @Autowired private PatientRepository patientRepository;
     @Autowired private DoctorRepository doctorRepository;
     @Autowired private AppointmentRepository appointmentRepository;
+    @Autowired private AppointmentService appointmentService;
 
     public List<MedicalRecord> getByPatient(String username) {
         var patient = patientRepository.findByUserUsername(username)
@@ -81,15 +83,38 @@ public class MedicalRecordService {
         return medicalRecordRepository.save(record);
     }
 
+    /**
+     * Saves the result of a visit and completes it. Record, status and invoice are one transaction, so a
+     * completed visit always has a record and a bill.
+     */
     public MedicalRecord addRecord(Long appointmentId, String doctorUsername, MedicalRecordDto dto) {
+        // Lock first: a second click waits here, then finds the record below
+        Appointment appointment = appointmentRepository.findLockedById(appointmentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Appointment not found"));
         Doctor doctor = doctorRepository.findByUserUsername(doctorUsername)
                 .orElseThrow(() -> new ResourceNotFoundException("Doctor not found"));
         
-       Appointment appointment = appointmentRepository.findById(appointmentId)
-                .orElseThrow(() -> new ResourceNotFoundException("Appointment not found"));
-        
         if (!appointment.getDoctor().getId().equals(doctor.getId())) {
              throw new IllegalArgumentException("Not authorized to add record for this appointment");
+        }
+        if (medicalRecordRepository.existsByAppointmentId(appointmentId)) {
+            throw new IllegalStateException("This visit already has a medical record");
+        }
+        // Visits completed before this rule existed may still get their missing record
+        boolean open = !"COMPLETED".equalsIgnoreCase(appointment.getStatus());
+        if (open) AppointmentService.requireOpen(appointment);
+        if (appointment.getAppointmentTime().toLocalDate().isAfter(LocalDate.now())) {
+            throw new IllegalStateException("This visit is on a later day, so it cannot be completed yet");
+        }
+        // Same order as a booking, doctor before patient: saving the record makes MySQL lock both
+        doctorRepository.findLockedById(doctor.getId());
+        if (dto.getDiagnosis() == null || dto.getDiagnosis().isBlank()) {
+            throw new IllegalArgumentException("Please enter a diagnosis");
+        }
+        // An empty prescription has to be a decision, not something forgotten
+        boolean noMedicines = dto.getPrescription() == null || dto.getPrescription().isEmpty();
+        if (noMedicines && !dto.isNoMedicinesNeeded()) {
+            throw new IllegalArgumentException("Add a medicine, or confirm that none is needed");
         }
 
         Patient patient = appointment.getPatient();
@@ -114,6 +139,8 @@ public class MedicalRecordService {
                 .allergies(dto.getAllergies())
                 .build();
         
-        return medicalRecordRepository.save(record);
+        record = medicalRecordRepository.save(record);
+        if (open) appointmentService.complete(appointment);
+        return record;
     }
 }

@@ -134,6 +134,7 @@ public class Doctor {
     }
 
     public void setConsultationFee(Double consultationFee) {
+        if (consultationFee != null && consultationFee < 0) throw new IllegalArgumentException("The fee cannot be below zero");
         this.consultationFee = consultationFee;
     }
 

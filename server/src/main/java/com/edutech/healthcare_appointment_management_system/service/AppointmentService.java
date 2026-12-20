@@ -5,10 +5,12 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.edutech.healthcare_appointment_management_system.dto.AppointmentDto;
@@ -21,6 +23,7 @@ import com.edutech.healthcare_appointment_management_system.exception.ResourceNo
 import com.edutech.healthcare_appointment_management_system.repository.AppointmentRepository;
 import com.edutech.healthcare_appointment_management_system.repository.DoctorAvailabilityRepository;
 import com.edutech.healthcare_appointment_management_system.repository.DoctorRepository;
+import com.edutech.healthcare_appointment_management_system.repository.MedicalRecordRepository;
 import com.edutech.healthcare_appointment_management_system.repository.PatientRepository;
 
 /** Booking rules: one appointment per doctor and time, and the slot follows every move or cancellation. */
@@ -48,9 +51,12 @@ public class AppointmentService {
     @Autowired private DoctorRepository doctorRepository;
     @Autowired private NotificationService notificationService;
     @Autowired private PaymentService paymentService;
+    @Autowired private MedicalRecordRepository medicalRecordRepository;
     @Autowired private DoctorAvailabilityRepository availabilityRepository;
 
     /** A patient books for themself; the patient is taken from the sign-in, never from the request. */
+    // READ_COMMITTED: after waiting for a lock, the checks must see what the other booking just saved
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public Appointment scheduleByPatient(String username, Long doctorId, AppointmentDto dto) {
         Patient patient = patientRepository.findByUserUsername(username)
                 .orElseThrow(() -> new ResourceNotFoundException("Patient not found"));
@@ -62,7 +68,7 @@ public class AppointmentService {
             aptStr += ":00";
         }
         LocalDateTime apptTime = LocalDateTime.parse(aptStr, FORMATTER);
-        reserveSlot(doctor, apptTime);
+        reserveSlot(doctor, patient, apptTime);
 
         Appointment appointment = Appointment.builder()
                 .patient(patient)
@@ -83,6 +89,7 @@ public class AppointmentService {
         return appointment;
     }
 
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public Appointment scheduleByReceptionist(AppointmentDto dto) {
         Patient patient = patientRepository.findById(dto.getPatientId())
                 .orElseThrow(() -> new ResourceNotFoundException("Patient not found with id: " + dto.getPatientId()));
@@ -92,6 +99,7 @@ public class AppointmentService {
         return saveAppointmentAndSyncPatient(patient, doctor, dto);
     }
 
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public Appointment scheduleByReceptionistByName(AppointmentDto dto) {
         Patient patient = patientRepository.findByName(dto.getPatientName())
                 .orElseThrow(() -> new ResourceNotFoundException("Patient not found with name: " + dto.getPatientName()));
@@ -112,7 +120,7 @@ public class AppointmentService {
             aptStr += ":00";
         }
         LocalDateTime apptTime = LocalDateTime.parse(aptStr, FORMATTER);
-        reserveSlot(doctor, apptTime);
+        reserveSlot(doctor, patient, apptTime);
 
         Appointment appointment = Appointment.builder()
                 .patient(patient)
@@ -134,13 +142,11 @@ public class AppointmentService {
     }
 
     /** Moves an appointment. If the new time is taken, everything rolls back and the old time is kept. */
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public Appointment reschedule(Long appointmentId, AppointmentDto dto) {
         Appointment appointment = appointmentRepository.findLockedById(appointmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Appointment not found with id: " + appointmentId));
-        requireNotCancelled(appointment);
-        if ("COMPLETED".equalsIgnoreCase(appointment.getStatus())) {
-            throw new IllegalStateException("This visit is already completed. Please book a new one.");
-        }
+        requireOpen(appointment);
 
         String aptStr = dto.getAppointmentTime().replace("T", " ");
         if (aptStr.length() == 16) {
@@ -148,10 +154,10 @@ public class AppointmentService {
         }
         LocalDateTime newTime = LocalDateTime.parse(aptStr, FORMATTER);
         if (!newTime.equals(appointment.getAppointmentTime())) {
-            // Same order as a booking, doctor then slots, so the two cannot block each other
+            // Same order as a booking, doctor, patient, slots, so the two cannot block each other
             doctorRepository.findLockedById(appointment.getDoctor().getId());
             releaseSlot(appointment.getDoctor(), appointment.getAppointmentTime());
-            reserveSlot(appointment.getDoctor(), newTime);
+            reserveSlot(appointment.getDoctor(), appointment.getPatient(), newTime);
             // A new time needs its own reminders
             appointment.setIsReminded30m(false);
             appointment.setIsReminded5m(false);
@@ -177,7 +183,7 @@ public class AppointmentService {
     public List<Appointment> getByDoctor(String username) {
         Doctor doctor = doctorRepository.findByUserUsername(username)
                 .orElseThrow(() -> new ResourceNotFoundException("Doctor not found"));
-        return appointmentRepository.findByDoctorIdOrderById(doctor.getId());
+        return markRecords(doctor, appointmentRepository.findByDoctorIdOrderById(doctor.getId()));
     }
 
     public List<Appointment> getAll() {
@@ -211,7 +217,14 @@ public class AppointmentService {
     public List<Appointment> getAppointmentsByDateRangeForDoctor(String username, LocalDateTime start, LocalDateTime end) {
         Doctor doctor = doctorRepository.findByUserUsername(username)
                 .orElseThrow(() -> new ResourceNotFoundException("Doctor not found"));
-        return appointmentRepository.findByDoctorIdAndAppointmentTimeBetween(doctor.getId(), start, end);
+        return markRecords(doctor, appointmentRepository.findByDoctorIdAndAppointmentTimeBetween(doctor.getId(), start, end));
+    }
+
+    /** Tells the doctor's list which visits have a record, with one query for the whole list. */
+    private List<Appointment> markRecords(Doctor doctor, List<Appointment> visits) {
+        Set<Long> recorded = medicalRecordRepository.findRecordedVisits(doctor.getId());
+        visits.forEach(visit -> visit.setHasRecord(recorded.contains(visit.getId())));
+        return visits;
     }
 
     public org.springframework.data.domain.Page<Appointment> getPaginatedAppointments(int page, int size, String status) {
@@ -221,6 +234,10 @@ public class AppointmentService {
         return appointmentRepository.findAll(org.springframework.data.domain.PageRequest.of(page, size, org.springframework.data.domain.Sort.by("appointmentTime").descending()));
     }
 
+    /**
+     * The doctor closes a visit that did not take place: CANCELLED before it, NO_SHOW when the patient stayed
+     * away. COMPLETED is refused here, because only a saved medical record completes a visit.
+     */
     public Appointment updateStatus(Long appointmentId, String doctorUsername, String status) {
         // Lock first: MySQL then shows the checks below what an earlier request has just saved
         Appointment appointment = appointmentRepository.findLockedById(appointmentId)
@@ -230,23 +247,38 @@ public class AppointmentService {
         if (!appointment.getDoctor().getId().equals(doctor.getId())) {
              throw new IllegalArgumentException("Not authorized to update this appointment");
         }
-        requireNotCancelled(appointment);
-        if ("COMPLETED".equalsIgnoreCase(appointment.getStatus())) {
-            // A repeated click is harmless, but a billed visit cannot be reopened
-            if ("COMPLETED".equalsIgnoreCase(status)) return appointment;
-            throw new IllegalStateException("This visit is already completed");
+        requireOpen(appointment);
+        String when = appointment.getAppointmentTime().format(READABLE);
+
+        switch (status.toUpperCase()) {
+            case "CANCELLED":
+                releaseSlot(doctor, appointment.getAppointmentTime());
+                notificationService.createNotification(appointment.getPatient().getUser().getId(),
+                        "Dr. " + doctor.getName() + " cancelled your appointment on " + when, "APPOINTMENT");
+                break;
+            case "NO_SHOW":
+                if (appointment.getAppointmentTime().isAfter(LocalDateTime.now())) {
+                    throw new IllegalStateException("This visit has not started yet");
+                }
+                notificationService.createNotification(appointment.getPatient().getUser().getId(),
+                        "You missed your appointment with Dr. " + doctor.getName() + " on " + when + ". Please book a new one.", "APPOINTMENT");
+                break;
+            case "COMPLETED":
+                throw new IllegalStateException("Write the medical record to complete this visit");
+            default:
+                throw new IllegalArgumentException("Unknown status: " + status);
         }
-        
-        if ("CANCELLED".equalsIgnoreCase(status)) {
-            releaseSlot(doctor, appointment.getAppointmentTime());
-        }
-        
-        appointment.setStatus(status);
-        appointment = appointmentRepository.save(appointment);
-        if ("COMPLETED".equalsIgnoreCase(status)) {
-            paymentService.createForVisit(appointment);
-        }
-        return appointment;
+        appointment.setStatus(status.toUpperCase());
+        return appointmentRepository.save(appointment);
+    }
+
+    /** Last step of a visit, called when its medical record is saved. The caller holds the lock on the visit. */
+    void complete(Appointment appointment) {
+        appointment.setStatus("COMPLETED");
+        appointmentRepository.save(appointment);
+        paymentService.createForVisit(appointment);
+        notificationService.createNotification(appointment.getPatient().getUser().getId(),
+                "Dr. " + appointment.getDoctor().getName() + " completed your visit. Your medical record is ready.", "APPOINTMENT");
     }
 
     /** A patient cancels their own upcoming appointment, which frees the slot for others. */
@@ -254,10 +286,7 @@ public class AppointmentService {
         Appointment appointment = appointmentRepository.findLockedById(appointmentId)
                 .filter(a -> a.getPatient().getUser().getUsername().equals(username))
                 .orElseThrow(() -> new ResourceNotFoundException("Appointment not found"));
-        String status = appointment.getStatus();
-        if ("CANCELLED".equalsIgnoreCase(status) || "COMPLETED".equalsIgnoreCase(status)) {
-            throw new IllegalStateException("This appointment is already " + status.toLowerCase());
-        }
+        requireOpen(appointment);
         if (appointment.getAppointmentTime().isBefore(LocalDateTime.now())) {
             throw new IllegalStateException("Past appointments cannot be cancelled");
         }
@@ -272,10 +301,13 @@ public class AppointmentService {
         return appointment;
     }
 
-    /** A cancelled slot may already belong to someone else, so the appointment cannot come back. */
-    private static void requireNotCancelled(Appointment appointment) {
-        if ("CANCELLED".equalsIgnoreCase(appointment.getStatus())) {
-            throw new IllegalStateException("This appointment was cancelled. Please book a new one.");
+    /** A closed visit stays closed: it may be billed already, or its time may belong to someone else. */
+    static void requireOpen(Appointment appointment) {
+        switch (appointment.getStatus().toUpperCase()) {
+            case "CANCELLED": throw new IllegalStateException("This appointment was cancelled. Please book a new one.");
+            case "COMPLETED": throw new IllegalStateException("This visit is already completed. Please book a new one.");
+            case "NO_SHOW": throw new IllegalStateException("The patient missed this visit. Please book a new one.");
+            default:
         }
     }
 
@@ -284,9 +316,13 @@ public class AppointmentService {
      * succeeds: the doctor's row is locked first. Locking the slots alone is not enough, because a day
      * without bookings has no rows to lock.
      */
-    private void reserveSlot(Doctor doctor, LocalDateTime time) {
+    private void reserveSlot(Doctor doctor, Patient patient, LocalDateTime time) {
         doctorRepository.findLockedById(doctor.getId());
+        patientRepository.findLockedById(patient.getId());
         requireWorking(doctor, time);
+        if (appointmentRepository.hasOpenVisitAt(patient.getId(), time)) {
+            throw new IllegalStateException(patient.getName() + " already has another visit at this time");
+        }
         LocalTime clock = time.toLocalTime();
         DoctorAvailability free = null;
         for (DoctorAvailability slot : availabilityRepository.findByDoctorIdAndDate(doctor.getId(), time.toLocalDate())) {

@@ -46,9 +46,9 @@ class AccessTest extends ApiTest {
     void aRecordIsOnlyForItsPatientAndTheirDoctor() throws Exception {
         Person patient = patient(), doctor = doctor();
         long visit = book(patient, doctor, monday(10, 0)).body.get("id").asLong();
-        String write = "/api/doctor/appointments/" + visit + "/medicalrecord";
-        assertEquals(400, send("POST", write, doctor(), Map.of("diagnosis", "Wrong doctor")).status);
-        Answer written = send("POST", write, doctor, Map.of("diagnosis", "Migraine"));
+        letItStart(visit);
+        assertEquals(400, writeRecord(doctor(), visit, RECORD).status, "another doctor");
+        Answer written = writeRecord(doctor, visit, RECORD);
         assertEquals(200, written.status);
 
         String record = "/api/medical-records/" + written.body.get("id").asLong();
@@ -61,7 +61,7 @@ class AccessTest extends ApiTest {
     @Test
     void aDoctorCannotChangeAnotherDoctorsVisit() throws Exception {
         long visit = book(patient(), doctor(), monday(10, 0)).body.get("id").asLong();
-        assertEquals(400, setStatus(doctor(), visit, "COMPLETED").status);
+        assertEquals(400, setStatus(doctor(), visit, "CANCELLED").status);
     }
 
     @Test

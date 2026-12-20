@@ -20,4 +20,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     @EntityGraph(attributePaths = {"doctor", "appointment", "appointment.patient", "appointment.doctor"})
     List<Payment> findByStatusNotOrderByIdDesc(String status);
+
+    @EntityGraph(attributePaths = {"doctor", "appointment", "appointment.patient", "appointment.doctor"})
+    List<Payment> findByAppointmentPatientIdOrderByIdDesc(Long patientId);
 }

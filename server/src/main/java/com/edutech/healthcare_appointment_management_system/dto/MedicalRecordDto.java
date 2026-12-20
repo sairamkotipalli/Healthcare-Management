@@ -16,8 +16,18 @@ public class MedicalRecordDto {
     private List<PrescriptionItem> prescription;
     private String notes;
     private String allergies;
+    /** The doctor confirms that the prescription is empty on purpose. */
+    private boolean noMedicinesNeeded;
 
     public MedicalRecordDto() {}
+
+    public boolean isNoMedicinesNeeded() {
+        return noMedicinesNeeded;
+    }
+
+    public void setNoMedicinesNeeded(boolean noMedicinesNeeded) {
+        this.noMedicinesNeeded = noMedicinesNeeded;
+    }
 
     public MedicalRecordDto(Integer age, Double weight, Double height, String bp, Double sugarLevel, String symptoms, String diagnosis, List<PrescriptionItem> prescription, String notes, String allergies) {
         this.age = age;

@@ -2,7 +2,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { FILTERS, type Filter } from '@/lib/appointments';
 
-/** Buttons for all, upcoming, completed or cancelled. */
+/** Buttons for all, upcoming, completed, and cancelled or missed. */
 export function StatusFilter({ value, onChange }: { value: Filter; onChange: (filter: Filter) => void }) {
   return (
     <div className="chips" role="group" aria-label="Filter by status">
