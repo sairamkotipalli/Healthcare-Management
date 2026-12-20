@@ -25,8 +25,6 @@ import java.util.UUID;
 @Service
 public class FileStorageService {
 
-    private static final java.util.Set<String> PICTURE_TYPES = java.util.Set.of(".jpg", ".jpeg", ".png", ".webp", ".gif");
-
     private final Path fileStorageLocation;
 
     @Autowired
@@ -82,29 +80,6 @@ public class FileStorageService {
         }
     }
 
-    public String storeProfileImage(MultipartFile file) {
-        String originalFileName = StringUtils.cleanPath(file.getOriginalFilename() != null ? file.getOriginalFilename() : "image.jpg");
-        String fileExtension = "";
-        if (originalFileName.contains(".")) {
-            fileExtension = originalFileName.substring(originalFileName.lastIndexOf("."));
-        }
-        // Pictures are public, so anything a browser could run (HTML, SVG) must not get in
-        if (!PICTURE_TYPES.contains(fileExtension.toLowerCase())) {
-            throw new IllegalArgumentException("Please choose a JPG, PNG, WebP or GIF picture");
-        }
-        String newFileName = "profile_" + UUID.randomUUID().toString() + fileExtension;
-        try {
-            if (newFileName.contains("..")) {
-                throw new RuntimeException("Filename contains invalid path sequence " + newFileName);
-            }
-            Path targetLocation = this.fileStorageLocation.resolve(newFileName);
-            Files.copy(file.getInputStream(), targetLocation, StandardCopyOption.REPLACE_EXISTING);
-            return newFileName;
-        } catch (IOException ex) {
-            throw new RuntimeException("Could not store image " + originalFileName + ". Please try again!", ex);
-        }
-    }
-
     public Resource loadFileAsResource(Long fileId) {
         try {
             FileReport fileReport = fileReportRepository.findById(fileId)
@@ -119,23 +94,6 @@ public class FileStorageService {
             }
         } catch (Exception ex) {
             throw new RuntimeException("File not found " + fileId, ex);
-        }
-    }
-    
-    public Resource loadFileAsNativeResource(String filename) {
-        try {
-            Path filePath = this.fileStorageLocation.resolve(filename).normalize();
-            if(!filePath.startsWith(this.fileStorageLocation)) {
-                throw new RuntimeException("Cannot load files outside storage directory");
-            }
-            Resource resource = new UrlResource(filePath.toUri());
-            if(resource.exists()) {
-                return resource;
-            } else {
-                throw new RuntimeException("File not found " + filename);
-            }
-        } catch(Exception ex) {
-            throw new RuntimeException("File not found " + filename, ex);
         }
     }
 

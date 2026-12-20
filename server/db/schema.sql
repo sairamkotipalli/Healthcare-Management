@@ -182,6 +182,14 @@ CREATE TABLE `payments` (
   CONSTRAINT `FKreq1k5wnjnje6p02k095vtw9r` FOREIGN KEY (`doctor_id`) REFERENCES `doctors` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
+-- Profile pictures, kept here because hosts such as Vercel delete local files on every restart.
+-- The name is random and equals users.profile_image_url.
+CREATE TABLE `profile_pictures` (
+  `name` varchar(64) NOT NULL,
+  `content` mediumblob NOT NULL,
+  PRIMARY KEY (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 -- Reception staff details. Sign-in data is in users.
 CREATE TABLE `receptionists` (
   `id` bigint NOT NULL AUTO_INCREMENT,

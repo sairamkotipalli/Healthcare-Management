@@ -1,9 +1,6 @@
 package com.edutech.healthcare_appointment_management_system.controller;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.io.Resource;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
@@ -20,10 +17,9 @@ import com.edutech.healthcare_appointment_management_system.repository.DoctorRep
 import com.edutech.healthcare_appointment_management_system.repository.PatientRepository;
 import com.edutech.healthcare_appointment_management_system.repository.ReceptionistRepository;
 import com.edutech.healthcare_appointment_management_system.repository.UserRepository;
-import com.edutech.healthcare_appointment_management_system.service.FileStorageService;
+import com.edutech.healthcare_appointment_management_system.service.ProfilePictureService;
 import com.edutech.healthcare_appointment_management_system.service.UserService;
 
-import javax.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.util.Map;
 
@@ -37,7 +33,7 @@ public class ProfileController {
     @Autowired private DoctorRepository doctorRepository;
     @Autowired private ReceptionistRepository receptionistRepository;
     @Autowired private UserRepository userRepository;
-    @Autowired private FileStorageService fileStorageService;
+    @Autowired private ProfilePictureService pictureService;
 
     @GetMapping("/my-profile")
     public ResponseEntity<ProfileDTO> getMyProfile() {
@@ -109,13 +105,11 @@ public class ProfileController {
     }
 
     @PostMapping("/image")
-    public ResponseEntity<Map<String, String>> uploadProfileImage(@RequestParam("file") MultipartFile file) {
+    public ResponseEntity<Map<String, String>> uploadProfileImage(@RequestParam("file") MultipartFile file) throws IOException {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
         User user = userService.findByUsername(username);
         
-        String filename = fileStorageService.storeProfileImage(file);
-        user.setProfileImageUrl(filename);
-        userRepository.save(user);
+        String filename = pictureService.replace(user, file);
         
         String fileDownloadUri = ServletUriComponentsBuilder.fromCurrentContextPath()
                 .path("/uploads/")
@@ -123,21 +117,5 @@ public class ProfileController {
                 .toUriString();
 
         return ResponseEntity.ok(Map.of("message", "Profile image uploaded", "url", fileDownloadUri));
-    }
-
-    @GetMapping("/image/{filename:.+}")
-    public ResponseEntity<Resource> getProfileImage(@PathVariable String filename, HttpServletRequest request) {
-        Resource resource = fileStorageService.loadFileAsNativeResource(filename);
-        String contentType = null;
-        try {
-            contentType = request.getServletContext().getMimeType(resource.getFile().getAbsolutePath());
-        } catch (IOException ex) { }
-        if (contentType == null) {
-            contentType = "application/octet-stream";
-        }
-        return ResponseEntity.ok()
-                .contentType(MediaType.parseMediaType(contentType))
-                .header(HttpHeaders.CONTENT_DISPOSITION, "inline; filename=\"" + resource.getFilename() + "\"")
-                .body(resource);
     }
 }

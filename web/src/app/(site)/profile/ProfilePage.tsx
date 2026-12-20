@@ -1,6 +1,6 @@
 'use client';
 import { useState, type ChangeEvent, type FormEvent } from 'react';
-import { photoPath } from '@/components/Avatar';
+import { Avatar } from '@/components/Avatar';
 import { Field } from '@/components/Field';
 import { USUAL_HOURS, WorkingHoursPicker } from '@/components/WorkingHoursPicker';
 import { Skeleton } from '@/components/Skeleton';
@@ -46,7 +46,7 @@ export function ProfilePage() {
 }
 
 function PictureCard({ profile }: { profile: Profile }) {
-  const photo = photoPath(useStore(ownPhoto, null) ?? profile.profileImageUrl);
+  const photo = useStore(ownPhoto, null) ?? profile.profileImageUrl;
   const [busy, setBusy] = useState(false);
 
   async function upload(event: ChangeEvent<HTMLInputElement>) {
@@ -71,7 +71,7 @@ function PictureCard({ profile }: { profile: Profile }) {
 
   return (
     <section className="card card-body photo-card" aria-label="Profile picture">
-      {photo ? <img src={photo} alt="Your profile picture" className="photo" /> : <span className="photo" aria-hidden="true">{(profile.name || '?').charAt(0).toUpperCase()}</span>}
+      <Avatar name={profile.name} photo={photo} className="photo" />
       <div>
         <h2>{profile.name}</h2>
         <p className="muted">{titleCase(profile.role)}</p>
