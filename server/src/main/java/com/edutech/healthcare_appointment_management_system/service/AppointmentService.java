@@ -148,6 +148,8 @@ public class AppointmentService {
         }
         LocalDateTime newTime = LocalDateTime.parse(aptStr, FORMATTER);
         if (!newTime.equals(appointment.getAppointmentTime())) {
+            // Same order as a booking, doctor then slots, so the two cannot block each other
+            doctorRepository.findLockedById(appointment.getDoctor().getId());
             releaseSlot(appointment.getDoctor(), appointment.getAppointmentTime());
             reserveSlot(appointment.getDoctor(), newTime);
             // A new time needs its own reminders
@@ -278,10 +280,12 @@ public class AppointmentService {
     }
 
     /**
-     * Takes the slot for this time or fails if it is taken. The query locks the doctor's day until the
-     * transaction ends, so of two people booking the same time only one succeeds.
+     * Takes the slot for this time or fails if it is taken. Of two people booking the same time only one
+     * succeeds: the doctor's row is locked first. Locking the slots alone is not enough, because a day
+     * without bookings has no rows to lock.
      */
     private void reserveSlot(Doctor doctor, LocalDateTime time) {
+        doctorRepository.findLockedById(doctor.getId());
         requireWorking(doctor, time);
         LocalTime clock = time.toLocalTime();
         DoctorAvailability free = null;
