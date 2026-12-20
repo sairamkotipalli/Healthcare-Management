@@ -6,6 +6,7 @@ import java.util.List;
 
 @DiscriminatorValue("DOCTOR")
 @Entity
+@com.fasterxml.jackson.annotation.JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 @Table(name = "doctors")
 public class Doctor {
 

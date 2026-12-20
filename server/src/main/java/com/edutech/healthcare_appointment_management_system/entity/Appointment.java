@@ -5,7 +5,13 @@ import javax.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "appointments")
+@com.fasterxml.jackson.annotation.JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
+@Table(name = "appointments", indexes = {
+    @javax.persistence.Index(name = "idx_appointments_appointment_time", columnList = "appointmentTime"),
+    @javax.persistence.Index(name = "idx_appointments_status_appointment_time", columnList = "status, appointmentTime"),
+    @javax.persistence.Index(name = "idx_appointments_doctor_id_appointment_time", columnList = "doctor_id, appointmentTime"),
+    @javax.persistence.Index(name = "idx_appointments_patient_id_appointment_time", columnList = "patient_id, appointmentTime")
+})
 public class Appointment {
 
     @Id
@@ -31,7 +37,9 @@ public class Appointment {
 
     private String notes;
 
-    @OneToOne(mappedBy = "appointment", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    // Not mapped: Hibernate cannot lazy-load the inverse side of a one-to-one, so mapping it
+    // costs one extra query per appointment. Look records up through MedicalRecordRepository.
+    @javax.persistence.Transient
     @JsonIgnore
     private MedicalRecord medicalRecord;
 

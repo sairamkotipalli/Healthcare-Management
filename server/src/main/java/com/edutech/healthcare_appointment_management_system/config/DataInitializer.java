@@ -28,13 +28,16 @@ public class DataInitializer implements CommandLineRunner {
     @Autowired private CampaignRepository campaignRepository;
     @Autowired private PasswordEncoder passwordEncoder;
 
+    @org.springframework.beans.factory.annotation.Value("${app.admin-password}")
+    private String adminPassword;
+
     @Override
     public void run(String... args) throws Exception {
         
         if (userRepository.findByUsername("admin").isEmpty()) {
             User adminUser = User.builder()
                     .username("admin")
-                    .password(passwordEncoder.encode("admin123"))
+                    .password(passwordEncoder.encode(adminPassword))
                     .email("admin@healthcare.com")
                     .role("ADMIN")
                     .build();

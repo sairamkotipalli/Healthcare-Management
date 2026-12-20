@@ -42,15 +42,35 @@ public class MedicalRecordService {
                 .orElseThrow(() -> new ResourceNotFoundException("Doctor not found"));
         
         // Check if doctor has ever had an appointment with this patient
-        boolean hasAppointment = appointmentRepository.findByDoctorId(doctor.getId())
-                .stream()
-                .anyMatch(a -> a.getPatient().getId().equals(patientId));
+        boolean hasAppointment = appointmentRepository
+                .existsByDoctorIdAndPatientId(doctor.getId(), patientId);
         
         if (!hasAppointment) {
             throw new IllegalArgumentException("Not authorized to view this patient's history");
         }
         
         return medicalRecordRepository.findByPatientId(patientId);
+    }
+
+    /** Loads one record, or refuses: patients see their own, doctors see those of patients they have seen. */
+    public MedicalRecord getForUser(Long recordId, org.springframework.security.core.Authentication auth) {
+        MedicalRecord record = medicalRecordRepository.findById(recordId)
+                .orElseThrow(() -> new ResourceNotFoundException("Medical record not found"));
+        Long patientId = record.getPatient().getId();
+
+        boolean allowed = hasRole(auth, "RECEPTIONIST") || hasRole(auth, "ADMIN")
+                || (hasRole(auth, "PATIENT") && patientRepository.findByUserUsername(auth.getName())
+                        .filter(p -> p.getId().equals(patientId)).isPresent())
+                || (hasRole(auth, "DOCTOR") && doctorRepository.findByUserUsername(auth.getName())
+                        .filter(d -> appointmentRepository.existsByDoctorIdAndPatientId(d.getId(), patientId)).isPresent());
+        if (!allowed) {
+            throw new org.springframework.security.access.AccessDeniedException("Not authorized to view this medical record");
+        }
+        return record;
+    }
+
+    private boolean hasRole(org.springframework.security.core.Authentication auth, String role) {
+        return auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_" + role));
     }
 
     public List<MedicalRecord> getAll() {

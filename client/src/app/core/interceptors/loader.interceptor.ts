@@ -9,6 +9,11 @@ export class LoaderInterceptor implements HttpInterceptor {
   constructor(private loader: LoaderService) {}
 
   intercept(request: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
+    // Background notification refreshes must not flash the full-page loader
+    if (request.method === 'GET' && request.url.endsWith('/notifications')) {
+      return next.handle(request);
+    }
+
     this.loader.show();
     return next.handle(request).pipe(
       finalize(() => this.loader.hide())

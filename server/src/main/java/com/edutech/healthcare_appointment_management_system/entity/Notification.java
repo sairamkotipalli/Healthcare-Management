@@ -4,7 +4,10 @@ import javax.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "notifications")
+@Table(name = "notifications", indexes = {
+    @javax.persistence.Index(name = "idx_notifications_user_id_timestamp", columnList = "userId, timestamp"),
+    @javax.persistence.Index(name = "idx_notifications_user_id_is_read", columnList = "userId, isRead")
+})
 public class Notification {
 
     @Id

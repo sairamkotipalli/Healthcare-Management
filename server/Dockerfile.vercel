@@ -1,0 +1,21 @@
+FROM maven:3.9.6-eclipse-temurin-17 AS build
+WORKDIR /app
+COPY pom.xml .
+RUN mvn -q -B dependency:go-offline
+COPY src ./src
+RUN mvn -q -B package -Dmaven.test.skip=true \
+ && java -Djarmode=layertools -jar target/*.jar extract --destination /layers
+
+FROM eclipse-temurin:17-jre
+WORKDIR /app
+COPY --from=build /layers/dependencies/ ./
+COPY --from=build /layers/spring-boot-loader/ ./
+COPY --from=build /layers/snapshot-dependencies/ ./
+COPY --from=build /layers/application/ ./
+
+# Vercel sends requests to port 80. Appointment times are local times, so the clock zone matters.
+ENV PORT=80 SPRING_PROFILES_ACTIVE=prod UPLOAD_DIR=/tmp/uploads APP_TIMEZONE=Asia/Kolkata
+EXPOSE 80
+
+# Unpacked classes, C1 only and serial GC: fastest start on one small CPU
+CMD ["sh", "-c", "exec java -XX:TieredStopAtLevel=1 -XX:+UseSerialGC -XX:MaxRAMPercentage=60 -Duser.timezone=$APP_TIMEZONE org.springframework.boot.loader.JarLauncher"]

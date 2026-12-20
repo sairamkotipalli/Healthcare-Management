@@ -1,5 +1,6 @@
 package com.edutech.healthcare_appointment_management_system.repository;
 
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -10,4 +11,8 @@ import java.util.List;
 @Repository
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
     List<Payment> findByDoctorId(Long doctorId);
+
+    @Override
+    @EntityGraph(attributePaths = {"doctor", "appointment", "appointment.patient", "appointment.doctor"})
+    List<Payment> findAll();
 }

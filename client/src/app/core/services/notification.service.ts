@@ -17,13 +17,18 @@ export class NotificationService implements OnDestroy {
   
   private eventSource?: EventSource;
   private reconnectTimeout?: any;
+  private pollTimer?: any;
 
   constructor(private http: HttpService, private auth: AuthService, private zone: NgZone) {}
 
   startPolling(): void {
-    if (this.eventSource) return;
+    if (this.eventSource || this.pollTimer) return;
     this.fetchNotifications();
-    this.connectSse();
+    if (environment.notificationPollMs > 0) {
+      this.pollTimer = setInterval(() => this.poll(), environment.notificationPollMs);
+    } else {
+      this.connectSse();
+    }
   }
   
   private connectSse(): void {
@@ -59,6 +64,23 @@ export class NotificationService implements OnDestroy {
     };
   }
 
+  /** Background refresh: skipped while the tab is hidden. */
+  private poll(): void {
+    if (document.hidden || !this.auth.isLoggedIn()) return;
+    const newestSeen = this.notificationsSubject.value[0]?.id;
+    this.http.getNotifications().subscribe({
+      next: (notifications) => {
+        this.notificationsSubject.next(notifications);
+        this.unreadCountSubject.next(notifications.filter(n => !n.isRead).length);
+        if (notifications[0] && notifications[0].id !== newestSeen) {
+          // Same signal the stream sends, so open pages reload their appointments
+          this.sysEventsSubject.next({ action: 'appointmentsChanged' });
+        }
+      },
+      error: () => {}
+    });
+  }
+
   fetchNotifications(): void {
     if (!this.auth.isLoggedIn()) return;
     this.http.getNotifications().subscribe({
@@ -80,6 +102,10 @@ export class NotificationService implements OnDestroy {
 
   stopPolling(): void {
     if (this.reconnectTimeout) clearTimeout(this.reconnectTimeout);
+    if (this.pollTimer) {
+      clearInterval(this.pollTimer);
+      this.pollTimer = undefined;
+    }
     if (this.eventSource) {
       this.eventSource.close();
       this.eventSource = undefined;

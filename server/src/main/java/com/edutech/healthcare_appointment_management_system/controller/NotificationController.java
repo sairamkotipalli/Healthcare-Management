@@ -11,6 +11,7 @@ import com.edutech.healthcare_appointment_management_system.dto.NotificationDto;
 import com.edutech.healthcare_appointment_management_system.entity.User;
 import com.edutech.healthcare_appointment_management_system.service.NotificationService;
 import com.edutech.healthcare_appointment_management_system.service.SseNotificationService;
+import com.edutech.healthcare_appointment_management_system.service.AppointmentReminderService;
 import com.edutech.healthcare_appointment_management_system.service.UserService;
 
 import java.util.List;
@@ -23,6 +24,11 @@ public class NotificationController {
 
     @Autowired private NotificationService notificationService;
     @Autowired private UserService userService;
+    @Autowired private AppointmentReminderService reminderService;
+
+    // A host that sleeps when idle never runs the minute scheduler, so check when someone looks.
+    @org.springframework.beans.factory.annotation.Value("${app.reminders-on-read}")
+    private boolean remindersOnRead;
     @Autowired private SseNotificationService sseNotificationService;
 
     @GetMapping("/stream")
@@ -33,6 +39,9 @@ public class NotificationController {
     @GetMapping
     public ResponseEntity<List<NotificationDto>> getNotifications(
             @AuthenticationPrincipal UserDetails userDetails) {
+        if (remindersOnRead) {
+            reminderService.sendDueReminders();
+        }
         User user = userService.findByUsername(userDetails.getUsername());
         return ResponseEntity.ok(notificationService.getByUser(user.getId()));
     }
@@ -46,8 +55,10 @@ public class NotificationController {
     }
 
     @PutMapping("/{id}/read")
-    public ResponseEntity<NotificationDto> markAsRead(@PathVariable Long id) {
-        return ResponseEntity.ok(notificationService.markAsRead(id));
+    public ResponseEntity<NotificationDto> markAsRead(
+            @PathVariable Long id, @AuthenticationPrincipal UserDetails userDetails) {
+        User user = userService.findByUsername(userDetails.getUsername());
+        return ResponseEntity.ok(notificationService.markAsRead(id, user.getId()));
     }
 
     @PutMapping("/mark-all-read")

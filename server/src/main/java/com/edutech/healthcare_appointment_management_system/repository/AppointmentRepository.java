@@ -1,6 +1,8 @@
 package com.edutech.healthcare_appointment_management_system.repository;
 
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -12,20 +14,29 @@ import java.util.List;
 
 @Repository
 public interface AppointmentRepository extends JpaRepository<Appointment, Long> {
-    List<Appointment> findByPatientId(Long patientId);
-    List<Appointment> findByDoctorId(Long doctorId);
+    @EntityGraph(attributePaths = {"patient", "doctor"})
+    List<Appointment> findByPatientIdOrderById(Long patientId);
+    @EntityGraph(attributePaths = {"patient", "doctor"})
+    List<Appointment> findByDoctorIdOrderById(Long doctorId);
+    @EntityGraph(attributePaths = {"patient", "doctor"})
     List<Appointment> findByStatus(String status);
+    @EntityGraph(attributePaths = {"patient", "doctor"})
     org.springframework.data.domain.Page<Appointment> findByStatus(String status, org.springframework.data.domain.Pageable pageable);
     long countByPatientId(Long patientId);
     long countByDoctorId(Long doctorId);
     long countByStatus(String status);
     long countByDoctorIdAndStatus(Long doctorId, String status);
+    @EntityGraph(attributePaths = {"patient", "doctor"})
     List<Appointment> findByPatientIdAndAppointmentTimeAfter(Long patientId, LocalDateTime time);
 
-    List<Appointment> findByAppointmentTimeBetween(LocalDateTime start, LocalDateTime end);
+    @EntityGraph(attributePaths = {"patient", "doctor"})
+    List<Appointment> findByAppointmentTimeBetweenOrderById(LocalDateTime start, LocalDateTime end);
+    @EntityGraph(attributePaths = {"patient", "doctor"})
     List<Appointment> findByStatusAndAppointmentTimeBetween(String status, LocalDateTime start, LocalDateTime end);
+    @EntityGraph(attributePaths = {"patient", "doctor"})
     List<Appointment> findByPatientIdAndAppointmentTimeBetween(Long patientId, LocalDateTime start, LocalDateTime end);
 
+    @EntityGraph(attributePaths = {"patient", "doctor"})
     @Query("SELECT a FROM Appointment a WHERE a.doctor.id = :doctorId AND a.appointmentTime BETWEEN :start AND :end ORDER BY a.appointmentTime ASC")
     List<Appointment> findByDoctorIdAndAppointmentTimeBetween(@Param("doctorId") Long doctorId,
                                                               @Param("start") LocalDateTime start,
@@ -33,4 +44,40 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
 
     @Query("SELECT COUNT(DISTINCT a.patient.id) FROM Appointment a WHERE a.doctor.id = :doctorId")
     long countDistinctPatientsByDoctorId(@Param("doctorId") Long doctorId);
+
+    @Override
+    @EntityGraph(attributePaths = {"patient", "doctor"})
+    List<Appointment> findAll();
+
+    @Override
+    @EntityGraph(attributePaths = {"patient", "doctor"})
+    org.springframework.data.domain.Page<Appointment> findAll(org.springframework.data.domain.Pageable pageable);
+
+    boolean existsByDoctorIdAndPatientId(Long doctorId, Long patientId);
+
+    long countByPatientIdAndStatus(Long patientId, String status);
+
+    long countByPatientIdAndAppointmentTimeAfter(Long patientId, LocalDateTime time);
+
+    long countByDoctorIdAndAppointmentTimeBetween(Long doctorId, LocalDateTime start, LocalDateTime end);
+
+    /** One row per doctor: name, number of appointments, number completed, revenue from completed ones. */
+    @Query("SELECT d.name, COUNT(a), "
+            + "SUM(CASE WHEN UPPER(a.status) = 'COMPLETED' THEN 1 ELSE 0 END), "
+            + "SUM(CASE WHEN UPPER(a.status) = 'COMPLETED' THEN COALESCE(a.fee, 0.0) ELSE 0.0 END) "
+            + "FROM Appointment a JOIN a.doctor d GROUP BY d.name")
+    List<Object[]> summarizeByDoctor();
+
+    @Query("SELECT a FROM Appointment a JOIN FETCH a.patient p JOIN FETCH p.user JOIN FETCH a.doctor d JOIN FETCH d.user "
+            + "WHERE UPPER(a.status) IN ('PENDING', 'SCHEDULED') AND a.appointmentTime BETWEEN :start AND :end")
+    List<Appointment> findUpcomingForReminders(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
+
+    // The claim* updates return 1 for exactly one caller, so a reminder is never sent twice.
+    @Modifying
+    @Query("UPDATE Appointment a SET a.isReminded30m = true WHERE a.id = :id AND (a.isReminded30m IS NULL OR a.isReminded30m = false)")
+    int claim30MinuteReminder(@Param("id") Long id);
+
+    @Modifying
+    @Query("UPDATE Appointment a SET a.isReminded5m = true WHERE a.id = :id AND (a.isReminded5m IS NULL OR a.isReminded5m = false)")
+    int claim5MinuteReminder(@Param("id") Long id);
 }

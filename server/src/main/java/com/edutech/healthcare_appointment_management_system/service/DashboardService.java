@@ -13,6 +13,8 @@ import com.edutech.healthcare_appointment_management_system.repository.DoctorRep
 import com.edutech.healthcare_appointment_management_system.repository.PatientRepository;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
+import java.util.Map;
 
 @Service
 public class DashboardService {
@@ -28,18 +30,16 @@ public class DashboardService {
 
         long total = appointmentRepository.countByPatientId(patient.getId());
         long upcoming = appointmentRepository
-                .findByPatientIdAndAppointmentTimeAfter(patient.getId(), LocalDateTime.now()).size();
-        long cancelled = appointmentRepository.findByPatientId(patient.getId())
-                .stream().filter(a -> "CANCELLED".equals(a.getStatus())).count();
-        long completed = appointmentRepository.findByPatientId(patient.getId())
-                .stream().filter(a -> "COMPLETED".equals(a.getStatus())).count();
+                .countByPatientIdAndAppointmentTimeAfter(patient.getId(), LocalDateTime.now());
+        long cancelled = appointmentRepository.countByPatientIdAndStatus(patient.getId(), "CANCELLED");
+        long completed = appointmentRepository.countByPatientIdAndStatus(patient.getId(), "COMPLETED");
 
         return DashboardStatsDto.builder()
                 .totalAppointments(total)
                 .upcomingAppointments((long) upcoming)
                 .cancelledAppointments(cancelled)
                 .completedAppointments(completed)
-                .totalDoctors((long) doctorRepository.findAll().size())
+                .totalDoctors(doctorRepository.count())
                 .build();
     }
 
@@ -51,7 +51,7 @@ public class DashboardService {
         LocalDateTime endOfDay = LocalDateTime.now().withHour(23).withMinute(59).withSecond(59);
 
         long todayCount = appointmentRepository
-                .findByDoctorIdAndAppointmentTimeBetween(doctor.getId(), startOfDay, endOfDay).size();
+                .countByDoctorIdAndAppointmentTimeBetween(doctor.getId(), startOfDay, endOfDay);
         long totalPatients = appointmentRepository.countDistinctPatientsByDoctorId(doctor.getId());
         long totalAppts = appointmentRepository.countByDoctorId(doctor.getId());
 
@@ -79,29 +79,25 @@ public class DashboardService {
     }
 
     public DashboardStatsDto getAdminStats() {
-        long totalAppointments = appointmentRepository.count();
-        long totalDoctors = doctorRepository.count();
+                long totalDoctors = doctorRepository.count();
         long totalPatients = patientRepository.count();
 
-        var appointments = appointmentRepository.findAll();
-        
-        double totalRevenue = appointments.stream()
-                .filter(a -> "COMPLETED".equalsIgnoreCase(a.getStatus()))
-                .mapToDouble(a -> a.getFee() == null ? 0 : a.getFee())
-                .sum();
-                
-        var revenuePerDoctor = appointments.stream()
-                .filter(a -> "COMPLETED".equalsIgnoreCase(a.getStatus()))
-                .collect(java.util.stream.Collectors.groupingBy(
-                        a -> a.getDoctor().getName(),
-                        java.util.stream.Collectors.summingDouble(a -> a.getFee() == null ? 0 : a.getFee())
-                ));
-
-        var appointmentsPerDoctor = appointments.stream()
-                .collect(java.util.stream.Collectors.groupingBy(
-                        a -> a.getDoctor().getName(),
-                        java.util.stream.Collectors.counting()
-                ));
+        long totalAppointments = 0;
+        double totalRevenue = 0;
+        Map<String, Double> revenuePerDoctor = new HashMap<>();
+        Map<String, Long> appointmentsPerDoctor = new HashMap<>();
+        for (Object[] row : appointmentRepository.summarizeByDoctor()) {
+            String doctorName = (String) row[0];
+            long count = ((Number) row[1]).longValue();
+            long completed = ((Number) row[2]).longValue();
+            double revenue = ((Number) row[3]).doubleValue();
+            totalAppointments += count;
+            totalRevenue += revenue;
+            appointmentsPerDoctor.put(doctorName, count);
+            if (completed > 0) {
+                revenuePerDoctor.put(doctorName, revenue);
+            }
+        }
 
         return DashboardStatsDto.builder()
                 .totalAppointments(totalAppointments)

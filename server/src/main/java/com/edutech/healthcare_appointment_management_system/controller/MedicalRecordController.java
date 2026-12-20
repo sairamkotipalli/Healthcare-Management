@@ -8,7 +8,6 @@ import org.springframework.web.bind.annotation.*;
 
 import com.edutech.healthcare_appointment_management_system.dto.MedicalRecordDto;
 import com.edutech.healthcare_appointment_management_system.entity.MedicalRecord;
-import com.edutech.healthcare_appointment_management_system.repository.MedicalRecordRepository;
 import com.edutech.healthcare_appointment_management_system.service.MedicalRecordService;
 
 import java.util.List;
@@ -48,12 +47,7 @@ public class MedicalRecordController {
 
     // Fetch single record by ID
     @GetMapping("/{id}")
-    public ResponseEntity<MedicalRecord> getRecordById(@PathVariable Long id) {
-        return medicalRecordRepository.findById(id)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<MedicalRecord> getRecordById(@PathVariable Long id, Authentication authentication) {
+        return ResponseEntity.ok(medicalRecordService.getForUser(id, authentication));
     }
-
-    @Autowired
-    private MedicalRecordRepository medicalRecordRepository;
 }

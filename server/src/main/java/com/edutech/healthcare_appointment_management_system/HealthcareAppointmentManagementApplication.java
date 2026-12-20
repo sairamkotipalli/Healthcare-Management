@@ -16,6 +16,7 @@ public class HealthcareAppointmentManagementApplication {
     }
 
     @Bean
+    @org.springframework.boot.autoconfigure.condition.ConditionalOnProperty(name = "app.schema-fix", havingValue = "true")
     CommandLineRunner fixDb(JdbcTemplate jdbcTemplate) {
         return args -> {
             try {

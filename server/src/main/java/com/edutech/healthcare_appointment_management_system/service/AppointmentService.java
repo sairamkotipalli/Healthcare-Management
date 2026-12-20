@@ -208,13 +208,13 @@ public class AppointmentService {
     public List<Appointment> getByPatient(String username) {
         Patient patient = patientRepository.findByUserUsername(username)
                 .orElseThrow(() -> new ResourceNotFoundException("Patient not found"));
-        return appointmentRepository.findByPatientId(patient.getId());
+        return appointmentRepository.findByPatientIdOrderById(patient.getId());
     }
 
     public List<Appointment> getByDoctor(String username) {
         Doctor doctor = doctorRepository.findByUserUsername(username)
                 .orElseThrow(() -> new ResourceNotFoundException("Doctor not found"));
-        return appointmentRepository.findByDoctorId(doctor.getId());
+        return appointmentRepository.findByDoctorIdOrderById(doctor.getId());
     }
 
     public List<Appointment> getAll() {
@@ -224,17 +224,17 @@ public class AppointmentService {
     public List<Appointment> getTodayAppointments() {
         LocalDateTime start = LocalDateTime.of(LocalDate.now(), LocalTime.MIN);
         LocalDateTime end = LocalDateTime.of(LocalDate.now(), LocalTime.MAX);
-        return appointmentRepository.findByAppointmentTimeBetween(start, end);
+        return appointmentRepository.findByAppointmentTimeBetweenOrderById(start, end);
     }
 
     public List<Appointment> getYesterdayAppointments() {
         LocalDateTime start = LocalDateTime.of(LocalDate.now().minusDays(1), LocalTime.MIN);
         LocalDateTime end = LocalDateTime.of(LocalDate.now().minusDays(1), LocalTime.MAX);
-        return appointmentRepository.findByAppointmentTimeBetween(start, end);
+        return appointmentRepository.findByAppointmentTimeBetweenOrderById(start, end);
     }
 
     public List<Appointment> getAppointmentsByDateRange(LocalDateTime start, LocalDateTime end) {
-        return appointmentRepository.findByAppointmentTimeBetween(start, end);
+        return appointmentRepository.findByAppointmentTimeBetweenOrderById(start, end);
     }
 
     public List<Appointment> getTodayAppointmentsForDoctor(String username) {

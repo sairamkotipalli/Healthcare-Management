@@ -5,7 +5,9 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 
 @Entity
-@Table(name = "doctor_availability")
+@Table(name = "doctor_availability", indexes = {
+    @javax.persistence.Index(name = "idx_doctor_availability_doctor_id_date", columnList = "doctor_id, date")
+})
 public class DoctorAvailability {
 
     @Id

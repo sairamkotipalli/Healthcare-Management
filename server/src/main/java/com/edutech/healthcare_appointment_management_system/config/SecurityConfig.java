@@ -5,6 +5,7 @@ import com.edutech.healthcare_appointment_management_system.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
 import org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity;
@@ -64,45 +65,32 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
                 "/api/patient/doctors/search"
             ).hasAnyRole("PATIENT", "RECEPTIONIST")
  
-            //  PATIENT only
-            .antMatchers(
-                "/api/patient/appointment",
-                "/api/patient/appointments",
-                "/api/patient/medicalrecords"
-            ).hasRole("PATIENT")
- 
-            //  DOCTOR only
-            .antMatchers(
-                "/api/doctor/profile",
-                "/api/doctor/appointments",
-                "/api/doctor/appointments/range",
-                "/api/doctor/appointments/filter",
-                "/api/doctor/appointments/*/status",
-                "/api/doctor/appointments/*/medicalrecord",
-                "/api/doctor/patients/*/history",
-                "/api/doctor/availability"
-            ).hasRole("DOCTOR")
- 
-            //  RECEPTIONIST only
-            .antMatchers(
-                "/api/receptionist/profile",
-                "/api/receptionist/patients",
-                "/api/receptionist/patients/search",
-                "/api/receptionist/patients/*/history",
-                "/api/receptionist/appointments",
-                "/api/receptionist/appointments/today",
-                "/api/receptionist/appointments/yesterday",
-                "/api/receptionist/appointments/range",
-                "/api/receptionist/appointments/filter",
-                "/api/receptionist/doctors/search",
-                "/api/receptionist/appointment",
-                "/api/receptionist/appointment-reschedule/**"
-            ).hasRole("RECEPTIONIST")
- 
-            //  SHARED (Doctor + Receptionist)
-            .antMatchers("/api/appointments/**")
-            .hasAnyRole("DOCTOR", "RECEPTIONIST")
- 
+            //  One role per section. Whole sections, not single paths: an unlisted path or a
+            //  trailing slash would otherwise fall through to "any logged-in user".
+            .antMatchers("/api/patient/**").hasRole("PATIENT")
+            .antMatchers("/api/doctor/**", "/api/availability/doctor/**").hasRole("DOCTOR")
+            .antMatchers("/api/receptionist/**").hasRole("RECEPTIONIST")
+            .antMatchers("/api/admin/**").hasRole("ADMIN")
+
+            .antMatchers("/api/dashboard/patient/**").hasRole("PATIENT")
+            .antMatchers("/api/dashboard/doctor/**").hasRole("DOCTOR")
+            .antMatchers("/api/dashboard/receptionist/**").hasAnyRole("RECEPTIONIST", "ADMIN")
+            .antMatchers("/api/dashboard/**").hasRole("ADMIN")
+
+            //  Staff
+            .antMatchers("/api/appointments/**").hasAnyRole("DOCTOR", "RECEPTIONIST")
+            .antMatchers("/api/payments/**").hasAnyRole("RECEPTIONIST", "ADMIN")
+
+            //  Medical records: creating is for doctors, listing is for front desk and admin.
+            //  Single records and files also check ownership in MedicalRecordService.
+            .antMatchers(HttpMethod.POST, "/api/medical-records/**").hasRole("DOCTOR")
+            .antMatchers("/api/medical-records", "/api/medical-records/", "/api/medical-records/patient/**")
+                .hasAnyRole("RECEPTIONIST", "ADMIN")
+
+            //  Everyone may read tips and campaigns, only admins change them
+            .antMatchers(HttpMethod.GET, "/api/healthtips/**", "/api/campaigns/**").authenticated()
+            .antMatchers("/api/healthtips/**", "/api/campaigns/**").hasRole("ADMIN")
+
             //  Everything else must be authenticated
             .anyRequest().authenticated()
  

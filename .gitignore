@@ -16,3 +16,6 @@ server/target/
 
 # Logs
 *.log
+
+# Local secrets
+.env

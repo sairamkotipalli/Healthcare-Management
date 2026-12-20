@@ -4,9 +4,13 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve --disable-host-check --port 3000",
+    "build": "ng build",
     "test": "ng test"
   },
   "private": true,
+  "engines": {
+    "node": "22.x"
+  },
   "dependencies": {
     "@angular/animations": "^14.2.0",
     "@angular/common": "^14.2.0",
@@ -21,7 +25,6 @@
     "@ngrx/store-devtools": "^14.2.0",
     "bootstrap": "^5.3.8",
     "jquery": "^3.7.1",
-    "LogiTrack": "file:",
     "rxjs": "~7.5.0",
     "tslib": "^2.3.0",
     "zone.js": "~0.11.4"

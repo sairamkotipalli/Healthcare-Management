@@ -33,8 +33,8 @@ public class FileStorageService {
     @Autowired
     private MedicalRecordRepository medicalRecordRepository;
 
-    public FileStorageService() {
-        this.fileStorageLocation = Paths.get("uploads").toAbsolutePath().normalize();
+    public FileStorageService(@org.springframework.beans.factory.annotation.Value("${app.upload-dir}") String uploadDir) {
+        this.fileStorageLocation = Paths.get(uploadDir).toAbsolutePath().normalize();
     }
 
     @PostConstruct
