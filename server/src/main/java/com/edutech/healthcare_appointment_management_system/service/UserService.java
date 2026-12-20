@@ -25,6 +25,7 @@ import java.util.Collections;
 
 import org.springframework.transaction.annotation.Transactional;
 
+/** Registration, sign-in lookup and password hashing. */
 @Service
 @Transactional
 public class UserService implements UserDetailsService {

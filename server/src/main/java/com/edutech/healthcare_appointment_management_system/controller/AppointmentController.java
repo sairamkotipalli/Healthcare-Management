@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.*;
 import com.edutech.healthcare_appointment_management_system.entity.Appointment;
 import com.edutech.healthcare_appointment_management_system.service.AppointmentService;
 
+/** Creates appointments for staff. */
 @RestController
 @RequestMapping("/api/appointments")
 

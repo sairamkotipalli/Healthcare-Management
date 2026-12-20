@@ -1,6 +1,5 @@
 package com.edutech.healthcare_appointment_management_system.service;
 
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
@@ -22,8 +21,11 @@ import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.UUID;
 
+/** Saves uploaded files to disk under random names, so two files with the same name cannot clash. */
 @Service
 public class FileStorageService {
+
+    private static final java.util.Set<String> PICTURE_TYPES = java.util.Set.of(".jpg", ".jpeg", ".png", ".webp", ".gif");
 
     private final Path fileStorageLocation;
 
@@ -85,6 +87,10 @@ public class FileStorageService {
         String fileExtension = "";
         if (originalFileName.contains(".")) {
             fileExtension = originalFileName.substring(originalFileName.lastIndexOf("."));
+        }
+        // Pictures are public, so anything a browser could run (HTML, SVG) must not get in
+        if (!PICTURE_TYPES.contains(fileExtension.toLowerCase())) {
+            throw new IllegalArgumentException("Please choose a JPG, PNG, WebP or GIF picture");
         }
         String newFileName = "profile_" + UUID.randomUUID().toString() + fileExtension;
         try {

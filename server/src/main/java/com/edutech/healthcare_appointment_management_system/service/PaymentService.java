@@ -1,6 +1,5 @@
 package com.edutech.healthcare_appointment_management_system.service;
 
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -10,6 +9,7 @@ import com.edutech.healthcare_appointment_management_system.repository.PaymentRe
 
 import java.util.List;
 
+/** Lists invoices and marks them as paid. */
 @Service
 public class PaymentService {
 

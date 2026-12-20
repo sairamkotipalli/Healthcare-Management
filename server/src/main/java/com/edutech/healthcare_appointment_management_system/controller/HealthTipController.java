@@ -1,6 +1,5 @@
 package com.edutech.healthcare_appointment_management_system.controller;
 
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -10,6 +9,7 @@ import com.edutech.healthcare_appointment_management_system.service.HealthTipSer
 
 import java.util.List;
 
+/** Health tips: everyone signed in reads them, administrators add them. */
 @RestController
 @RequestMapping("/api/healthtips")
 

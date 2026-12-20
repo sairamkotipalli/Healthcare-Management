@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import javax.persistence.*;
 import java.util.List;
 
+/** A doctor's details. Sign-in data is kept separately in User. */
 @DiscriminatorValue("DOCTOR")
 @Entity
 @com.fasterxml.jackson.annotation.JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
@@ -28,6 +29,12 @@ public class Doctor {
     private String phone;
 
     private Double consultationFee;
+
+    /** Address of the profile picture for booking lists, or null. The rest of the account stays hidden. */
+    @com.fasterxml.jackson.annotation.JsonProperty(access = com.fasterxml.jackson.annotation.JsonProperty.Access.READ_ONLY)
+    public String getPhotoUrl() {
+        return user == null || user.getProfileImageUrl() == null ? null : "/uploads/" + user.getProfileImageUrl();
+    }
 
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)

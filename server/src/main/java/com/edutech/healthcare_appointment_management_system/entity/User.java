@@ -1,7 +1,8 @@
 package com.edutech.healthcare_appointment_management_system.entity;
  
 import javax.persistence.*;
- 
+
+/** A sign-in account of any role. Passwords are stored only as BCrypt hashes. */
 @Entity
 
 @Inheritance(strategy = InheritanceType.JOINED)
@@ -211,5 +212,3 @@ public class User {
     }
 
 }
-
- 

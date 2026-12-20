@@ -1,5 +1,6 @@
 package com.edutech.healthcare_appointment_management_system.dto;
 
+/** The help desk's answer. */
 public class ChatResponse {
     private String reply;
     private String type; // "bot" or "system"

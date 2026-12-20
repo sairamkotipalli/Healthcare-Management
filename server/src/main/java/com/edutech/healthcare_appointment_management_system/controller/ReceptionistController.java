@@ -1,6 +1,5 @@
 package com.edutech.healthcare_appointment_management_system.controller;
 
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -18,10 +17,10 @@ import com.edutech.healthcare_appointment_management_system.service.AppointmentS
 import com.edutech.healthcare_appointment_management_system.service.MedicalRecordService;
 import com.edutech.healthcare_appointment_management_system.service.ReceptionistService;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
+/** What reception does: book, move and list appointments for any patient and doctor. */
 @RestController
 @RequestMapping("/api/receptionist")
 public class ReceptionistController {
@@ -83,7 +82,7 @@ public class ReceptionistController {
         String actualStart = startDate != null ? startDate : start;
         String actualEnd = endDate != null ? endDate : end;
         return ResponseEntity.ok(appointmentService.getAppointmentsByDateRange(
-                LocalDateTime.parse(actualStart), LocalDateTime.parse(actualEnd)));
+                AppointmentService.rangeStart(actualStart), AppointmentService.rangeEnd(actualEnd)));
     }
 
     @GetMapping("/doctors/search")

@@ -1,6 +1,5 @@
 package com.edutech.healthcare_appointment_management_system.controller;
 
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -10,13 +9,13 @@ import org.springframework.web.bind.annotation.*;
 import com.edutech.healthcare_appointment_management_system.dto.NotificationDto;
 import com.edutech.healthcare_appointment_management_system.entity.User;
 import com.edutech.healthcare_appointment_management_system.service.NotificationService;
-import com.edutech.healthcare_appointment_management_system.service.SseNotificationService;
 import com.edutech.healthcare_appointment_management_system.service.AppointmentReminderService;
 import com.edutech.healthcare_appointment_management_system.service.UserService;
 
 import java.util.List;
 import java.util.Map;
 
+/** The signed-in user's notifications, newest first. */
 @RestController
 @RequestMapping("/api/notifications")
 
@@ -29,12 +28,6 @@ public class NotificationController {
     // A host that sleeps when idle never runs the minute scheduler, so check when someone looks.
     @org.springframework.beans.factory.annotation.Value("${app.reminders-on-read}")
     private boolean remindersOnRead;
-    @Autowired private SseNotificationService sseNotificationService;
-
-    @GetMapping("/stream")
-    public org.springframework.web.servlet.mvc.method.annotation.SseEmitter streamNotifications(@AuthenticationPrincipal UserDetails userDetails) {
-        return sseNotificationService.subscribe(userDetails.getUsername());
-    }
 
     @GetMapping
     public ResponseEntity<List<NotificationDto>> getNotifications(

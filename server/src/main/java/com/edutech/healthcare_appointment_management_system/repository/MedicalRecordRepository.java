@@ -8,6 +8,7 @@ import com.edutech.healthcare_appointment_management_system.entity.MedicalRecord
 
 import java.util.List;
 
+/** Database access for medical records. */
 @Repository
 public interface MedicalRecordRepository extends JpaRepository<MedicalRecord, Long> {
     @EntityGraph(attributePaths = {"patient", "doctor"})

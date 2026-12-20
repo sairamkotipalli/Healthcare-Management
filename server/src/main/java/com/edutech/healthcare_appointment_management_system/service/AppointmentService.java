@@ -1,6 +1,5 @@
 package com.edutech.healthcare_appointment_management_system.service;
 
-
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -23,20 +22,33 @@ import com.edutech.healthcare_appointment_management_system.repository.DoctorAva
 import com.edutech.healthcare_appointment_management_system.repository.DoctorRepository;
 import com.edutech.healthcare_appointment_management_system.repository.PatientRepository;
 
+/** Booking rules: one appointment per doctor and time, and the slot follows every move or cancellation. */
 @Service
 @Transactional
 public class AppointmentService {
 
+    /** Either end of a date filter may be left empty: no start means from the beginning, no end means no limit. */
+    public static LocalDateTime rangeStart(String value) {
+        return value == null || value.isBlank() ? LocalDateTime.of(1970, 1, 1, 0, 0) : LocalDateTime.parse(value);
+    }
+
+    public static LocalDateTime rangeEnd(String value) {
+        return value == null || value.isBlank() ? LocalDateTime.of(9999, 1, 1, 0, 0) : LocalDateTime.parse(value);
+    }
+
+
     private static final Logger log = LoggerFactory.getLogger(AppointmentService.class);
     private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
+    // How a time reads in a notification: "Thu 24 Dec, 12:00 PM"
+    private static final DateTimeFormatter READABLE = DateTimeFormatter.ofPattern("EEE d MMM, h:mm a", java.util.Locale.US);
 
     @Autowired private AppointmentRepository appointmentRepository;
     @Autowired private PatientRepository patientRepository;
     @Autowired private DoctorRepository doctorRepository;
     @Autowired private NotificationService notificationService;
     @Autowired private DoctorAvailabilityRepository availabilityRepository;
-    @Autowired private SseNotificationService sseNotificationService;
 
+    /** A patient books for themself; the patient is taken from the sign-in, never from the request. */
     public Appointment scheduleByPatient(String username, Long doctorId, AppointmentDto dto) {
         Patient patient = patientRepository.findByUserUsername(username)
                 .orElseThrow(() -> new ResourceNotFoundException("Patient not found"));
@@ -48,37 +60,7 @@ public class AppointmentService {
             aptStr += ":00";
         }
         LocalDateTime apptTime = LocalDateTime.parse(aptStr, FORMATTER);
-        LocalDate apptDate = apptTime.toLocalDate();
-        LocalTime apptClockTime = apptTime.toLocalTime();
-        
-        List<DoctorAvailability> slots = availabilityRepository.findByDoctorIdAndDateAndIsBookedFalse(doctor.getId(), apptDate);
-        boolean slotFound = false;
-        for (DoctorAvailability slot : slots) {
-            if (!apptClockTime.isBefore(slot.getStartTime()) && apptClockTime.isBefore(slot.getEndTime())) {
-                slot.setIsBooked(true);
-                availabilityRepository.save(slot);
-                slotFound = true;
-                break;
-            }
-        }
-        
-        if (!slotFound) {
-            // Check if it's already booked
-            List<DoctorAvailability> allSlots = availabilityRepository.findByDoctorIdAndDate(doctor.getId(), apptDate);
-            for (DoctorAvailability slot : allSlots) {
-                if (!apptClockTime.isBefore(slot.getStartTime()) && apptClockTime.isBefore(slot.getEndTime()) && slot.getIsBooked()) {
-                    throw new IllegalStateException("Doctor is already booked at this time");
-                }
-            }
-            // Auto-create slot to enforce locks
-            DoctorAvailability newSlot = new DoctorAvailability();
-            newSlot.setDoctor(doctor);
-            newSlot.setDate(apptDate);
-            newSlot.setStartTime(apptClockTime);
-            newSlot.setEndTime(apptClockTime.plusMinutes(30));
-            newSlot.setIsBooked(true);
-            availabilityRepository.save(newSlot);
-        }
+        reserveSlot(doctor, apptTime);
 
         Appointment appointment = Appointment.builder()
                 .patient(patient)
@@ -91,12 +73,10 @@ public class AppointmentService {
         appointment = appointmentRepository.save(appointment);
 
         notificationService.createNotification(patient.getUser().getId(),
-                "Appointment scheduled with Dr. " + doctor.getName() + " on " + dto.getAppointmentTime(), "APPOINTMENT");
+                "Appointment scheduled with Dr. " + doctor.getName() + " on " + apptTime.format(READABLE), "APPOINTMENT");
         notificationService.createNotification(doctor.getUser().getId(),
-                "New appointment from " + patient.getName() + " on " + dto.getAppointmentTime(), "APPOINTMENT");
+                "New appointment from " + patient.getName() + " on " + apptTime.format(READABLE), "APPOINTMENT");
         log.info("Appointment scheduled: patient={}, doctor={}", patient.getName(), doctor.getName());
-
-        sseNotificationService.sendEventToAll("APPOINTMENT", java.util.Map.of("action", "appointmentCreated", "id", appointment.getId()));
         
         return appointment;
     }
@@ -120,7 +100,7 @@ public class AppointmentService {
     }
 
     private Appointment saveAppointmentAndSyncPatient(Patient patient, Doctor doctor, AppointmentDto dto) {
-        // Sync age and weight
+        // Reception measures these at the desk, so keep the patient's profile current
         if (dto.getAge() != null) patient.setAge(dto.getAge());
         if (dto.getWeight() != null) patient.setWeight(dto.getWeight());
         patientRepository.save(patient);
@@ -130,37 +110,7 @@ public class AppointmentService {
             aptStr += ":00";
         }
         LocalDateTime apptTime = LocalDateTime.parse(aptStr, FORMATTER);
-        LocalDate apptDate = apptTime.toLocalDate();
-        LocalTime apptClockTime = apptTime.toLocalTime();
-        
-        List<DoctorAvailability> slots = availabilityRepository.findByDoctorIdAndDateAndIsBookedFalse(doctor.getId(), apptDate);
-        boolean slotFound = false;
-        for (DoctorAvailability slot : slots) {
-            if (!apptClockTime.isBefore(slot.getStartTime()) && apptClockTime.isBefore(slot.getEndTime())) {
-                slot.setIsBooked(true);
-                availabilityRepository.save(slot);
-                slotFound = true;
-                break;
-            }
-        }
-        
-        if (!slotFound) {
-            // Check if it's already booked
-            List<DoctorAvailability> allSlots = availabilityRepository.findByDoctorIdAndDate(doctor.getId(), apptDate);
-            for (DoctorAvailability slot : allSlots) {
-                if (!apptClockTime.isBefore(slot.getStartTime()) && apptClockTime.isBefore(slot.getEndTime()) && slot.getIsBooked()) {
-                    throw new IllegalStateException("Doctor is already booked at this time");
-                }
-            }
-            // Auto-create slot to enforce locks
-            DoctorAvailability newSlot = new DoctorAvailability();
-            newSlot.setDoctor(doctor);
-            newSlot.setDate(apptDate);
-            newSlot.setStartTime(apptClockTime);
-            newSlot.setEndTime(apptClockTime.plusMinutes(30));
-            newSlot.setIsBooked(true);
-            availabilityRepository.save(newSlot);
-        }
+        reserveSlot(doctor, apptTime);
 
         Appointment appointment = Appointment.builder()
                 .patient(patient)
@@ -174,33 +124,39 @@ public class AppointmentService {
         appointment = appointmentRepository.save(appointment);
 
         notificationService.createNotification(patient.getUser().getId(),
-                "Appointment scheduled by reception with Dr. " + doctor.getName(), "APPOINTMENT");
+                "Appointment scheduled by reception with Dr. " + doctor.getName() + " on " + apptTime.format(READABLE), "APPOINTMENT");
         notificationService.createNotification(doctor.getUser().getId(),
-                "Receptionist scheduled an appointment for you with " + patient.getName(), "APPOINTMENT");
-                
-        sseNotificationService.sendEventToAll("APPOINTMENT", java.util.Map.of("action", "appointmentCreated", "id", appointment.getId()));
+                "Receptionist scheduled an appointment for you with " + patient.getName() + " on " + apptTime.format(READABLE), "APPOINTMENT");
         
         return appointment;
     }
 
+    /** Moves an appointment. If the new time is taken, everything rolls back and the old time is kept. */
     public Appointment reschedule(Long appointmentId, AppointmentDto dto) {
         Appointment appointment = appointmentRepository.findById(appointmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Appointment not found with id: " + appointmentId));
+        requireNotCancelled(appointment);
 
         String aptStr = dto.getAppointmentTime().replace("T", " ");
         if (aptStr.length() == 16) {
             aptStr += ":00";
         }
-        appointment.setAppointmentTime(LocalDateTime.parse(aptStr, FORMATTER));
+        LocalDateTime newTime = LocalDateTime.parse(aptStr, FORMATTER);
+        if (!newTime.equals(appointment.getAppointmentTime())) {
+            releaseSlot(appointment.getDoctor(), appointment.getAppointmentTime());
+            reserveSlot(appointment.getDoctor(), newTime);
+            // A new time needs its own reminders
+            appointment.setIsReminded30m(false);
+            appointment.setIsReminded5m(false);
+        }
+        appointment.setAppointmentTime(newTime);
         appointment.setStatus("Pending");
         if (dto.getNotes() != null) appointment.setNotes(dto.getNotes());
         appointment = appointmentRepository.save(appointment);
 
         notificationService.createNotification(appointment.getPatient().getUser().getId(),
-                "Your appointment has been rescheduled to " + dto.getAppointmentTime(), "APPOINTMENT");
+                "Your appointment has been rescheduled to " + newTime.format(READABLE), "APPOINTMENT");
         log.info("Appointment {} rescheduled", appointmentId);
-        
-        sseNotificationService.sendEventToAll("APPOINTMENT", java.util.Map.of("action", "appointmentRescheduled", "id", appointment.getId()));
         
         return appointment;
     }
@@ -266,27 +222,88 @@ public class AppointmentService {
         if (!appointment.getDoctor().getId().equals(doctor.getId())) {
              throw new IllegalArgumentException("Not authorized to update this appointment");
         }
+        requireNotCancelled(appointment);
         
         if ("CANCELLED".equalsIgnoreCase(status) && !"CANCELLED".equalsIgnoreCase(appointment.getStatus())) {
-            List<DoctorAvailability> slots = availabilityRepository.findByDoctorIdAndDate(
-                doctor.getId(), appointment.getAppointmentTime().toLocalDate()
-            );
-            LocalTime apptTime = appointment.getAppointmentTime().toLocalTime();
-            for (DoctorAvailability slot : slots) {
-                if (!apptTime.isBefore(slot.getStartTime()) && apptTime.isBefore(slot.getEndTime()) && slot.getIsBooked()) {
-                    slot.setIsBooked(false);
-                    availabilityRepository.save(slot);
-                    break;
-                }
-            }
+            releaseSlot(doctor, appointment.getAppointmentTime());
         }
         
         appointment.setStatus(status);
         Appointment savedAppointment = appointmentRepository.save(appointment);
         
-        String action = "CANCELLED".equalsIgnoreCase(status) ? "appointmentCancelled" : "appointmentUpdated";
-        sseNotificationService.sendEventToAll("APPOINTMENT", java.util.Map.of("action", action, "id", savedAppointment.getId()));
         
         return savedAppointment;
+    }
+
+    /** A patient cancels their own upcoming appointment, which frees the slot for others. */
+    public Appointment cancelByPatient(Long appointmentId, String username) {
+        Appointment appointment = appointmentRepository.findById(appointmentId)
+                .filter(a -> a.getPatient().getUser().getUsername().equals(username))
+                .orElseThrow(() -> new ResourceNotFoundException("Appointment not found"));
+        String status = appointment.getStatus();
+        if ("CANCELLED".equalsIgnoreCase(status) || "COMPLETED".equalsIgnoreCase(status)) {
+            throw new IllegalStateException("This appointment is already " + status.toLowerCase());
+        }
+        if (appointment.getAppointmentTime().isBefore(LocalDateTime.now())) {
+            throw new IllegalStateException("Past appointments cannot be cancelled");
+        }
+
+        releaseSlot(appointment.getDoctor(), appointment.getAppointmentTime());
+        appointment.setStatus("CANCELLED");
+        appointment = appointmentRepository.save(appointment);
+
+        notificationService.createNotification(appointment.getDoctor().getUser().getId(),
+                appointment.getPatient().getName() + " cancelled the appointment on "
+                        + appointment.getAppointmentTime().format(READABLE), "APPOINTMENT");
+        return appointment;
+    }
+
+    /** A cancelled slot may already belong to someone else, so the appointment cannot come back. */
+    private static void requireNotCancelled(Appointment appointment) {
+        if ("CANCELLED".equalsIgnoreCase(appointment.getStatus())) {
+            throw new IllegalStateException("This appointment was cancelled. Please book a new one.");
+        }
+    }
+
+    /**
+     * Takes the slot for this time or fails if it is taken. The query locks the doctor's day until the
+     * transaction ends, so of two people booking the same time only one succeeds.
+     */
+    private void reserveSlot(Doctor doctor, LocalDateTime time) {
+        LocalTime clock = time.toLocalTime();
+        DoctorAvailability free = null;
+        for (DoctorAvailability slot : availabilityRepository.findByDoctorIdAndDate(doctor.getId(), time.toLocalDate())) {
+            if (!covers(slot, clock)) continue;
+            if (Boolean.TRUE.equals(slot.getIsBooked())) {
+                throw new IllegalStateException("Doctor is already booked at this time");
+            }
+            if (free == null) free = slot;
+        }
+        if (free == null) {
+            // No published slot: create one so the same time cannot be booked twice
+            free = new DoctorAvailability();
+            free.setDoctor(doctor);
+            free.setDate(time.toLocalDate());
+            free.setStartTime(clock);
+            // Keep the end on the same day, or a late booking would never match its own slot
+            free.setEndTime(clock.isBefore(LocalTime.of(23, 30)) ? clock.plusMinutes(30) : LocalTime.of(23, 59, 59));
+        }
+        free.setIsBooked(true);
+        availabilityRepository.save(free);
+    }
+
+    /** Gives the time back after a cancellation or a move. */
+    private void releaseSlot(Doctor doctor, LocalDateTime time) {
+        for (DoctorAvailability slot : availabilityRepository.findByDoctorIdAndDate(doctor.getId(), time.toLocalDate())) {
+            if (covers(slot, time.toLocalTime()) && Boolean.TRUE.equals(slot.getIsBooked())) {
+                slot.setIsBooked(false);
+                availabilityRepository.save(slot);
+                return;
+            }
+        }
+    }
+
+    private static boolean covers(DoctorAvailability slot, LocalTime clock) {
+        return !clock.isBefore(slot.getStartTime()) && clock.isBefore(slot.getEndTime());
     }
 }

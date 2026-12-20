@@ -4,6 +4,7 @@ import javax.persistence.*;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
+/** A period in a doctor's day. While isBooked is set, nobody else can book it. */
 @Entity
 @Table(name = "doctor_availability", indexes = {
     @javax.persistence.Index(name = "idx_doctor_availability_doctor_id_date", columnList = "doctor_id, date")

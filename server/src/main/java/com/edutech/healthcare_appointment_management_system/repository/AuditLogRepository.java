@@ -7,6 +7,7 @@ import com.edutech.healthcare_appointment_management_system.entity.AuditLog;
 
 import java.util.List;
 
+/** Database access for audit entries. */
 @Repository
 public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
     List<AuditLog> findByUserId(Long userId);

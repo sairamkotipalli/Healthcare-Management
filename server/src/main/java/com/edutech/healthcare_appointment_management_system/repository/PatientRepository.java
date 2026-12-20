@@ -7,6 +7,7 @@ import com.edutech.healthcare_appointment_management_system.entity.Patient;
 
 import java.util.Optional;
 
+/** Database access for patients. */
 @Repository
 public interface PatientRepository extends JpaRepository<Patient, Long> {
     Optional<Patient> findByUserId(Long userId);

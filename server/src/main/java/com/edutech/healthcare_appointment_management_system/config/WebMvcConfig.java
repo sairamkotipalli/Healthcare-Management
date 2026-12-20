@@ -7,6 +7,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
+/** Serves uploaded files from the folder set in app.upload-dir. SecurityConfig limits who can read them. */
 @Configuration
 public class WebMvcConfig implements WebMvcConfigurer {
 

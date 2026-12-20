@@ -1,6 +1,5 @@
 package com.edutech.healthcare_appointment_management_system.controller;
 
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -20,6 +19,7 @@ import com.edutech.healthcare_appointment_management_system.service.PatientServi
 
 import java.util.List;
 
+/** What a patient does: own profile, appointments and records, and finding a doctor. */
 @RestController
 @RequestMapping("/api/patient")
 
@@ -59,6 +59,13 @@ public class PatientController {
             @RequestBody AppointmentDto dto) {
         return ResponseEntity.ok(
                 appointmentService.scheduleByPatient(userDetails.getUsername(), doctorId, dto));
+    }
+
+    @PutMapping("/appointments/{id}/cancel")
+    public ResponseEntity<Appointment> cancelAppointment(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        return ResponseEntity.ok(appointmentService.cancelByPatient(id, userDetails.getUsername()));
     }
 
     @GetMapping("/appointments")

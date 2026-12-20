@@ -1,5 +1,6 @@
 package com.edutech.healthcare_appointment_management_system.dto;
 
+/** Username and password sent at sign-in. */
 public class LoginRequest {
 
     private String username;

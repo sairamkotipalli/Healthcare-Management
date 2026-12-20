@@ -1,6 +1,5 @@
 package com.edutech.healthcare_appointment_management_system.controller;
 
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -16,10 +15,10 @@ import com.edutech.healthcare_appointment_management_system.service.AppointmentS
 import com.edutech.healthcare_appointment_management_system.service.DoctorService;
 import com.edutech.healthcare_appointment_management_system.service.MedicalRecordService;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
+/** What a doctor does: own appointments, availability, medical records and patient history. */
 @RestController
 @RequestMapping("/api/doctor")
 
@@ -68,7 +67,7 @@ public class DoctorController {
         String actualStart = startDate != null ? startDate : start;
         String actualEnd = endDate != null ? endDate : end;
         return ResponseEntity.ok(appointmentService.getAppointmentsByDateRangeForDoctor(
-                userDetails.getUsername(), LocalDateTime.parse(actualStart), LocalDateTime.parse(actualEnd)));
+                userDetails.getUsername(), AppointmentService.rangeStart(actualStart), AppointmentService.rangeEnd(actualEnd)));
     }
 
     @PostMapping("/availability")

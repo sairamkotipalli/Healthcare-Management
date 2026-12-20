@@ -16,6 +16,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
+/** Administrator actions: consultation fees and bills. */
 @RestController
 @RequestMapping("/api/admin")
 public class AdminController {
@@ -68,6 +69,6 @@ public class AdminController {
         String actualStart = startDate != null ? startDate : start;
         String actualEnd = endDate != null ? endDate : end;
         return ResponseEntity.ok(appointmentService.getAppointmentsByDateRange(
-                LocalDateTime.parse(actualStart), LocalDateTime.parse(actualEnd)));
+                AppointmentService.rangeStart(actualStart), AppointmentService.rangeEnd(actualEnd)));
     }
 }

@@ -2,6 +2,7 @@ package com.edutech.healthcare_appointment_management_system.entity;
 
 import javax.persistence.Embeddable;
 
+/** One medicine on a prescription. It has no id of its own because it only exists inside a record. */
 @Embeddable
 public class PrescriptionItem {
 

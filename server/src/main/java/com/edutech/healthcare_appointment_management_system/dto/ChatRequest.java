@@ -1,5 +1,6 @@
 package com.edutech.healthcare_appointment_management_system.dto;
 
+/** One message typed into the help desk. */
 public class ChatRequest {
 
     private String message;

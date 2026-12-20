@@ -1,6 +1,5 @@
 package com.edutech.healthcare_appointment_management_system.service;
 
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -9,6 +8,7 @@ import com.edutech.healthcare_appointment_management_system.entity.Patient;
 import com.edutech.healthcare_appointment_management_system.exception.ResourceNotFoundException;
 import com.edutech.healthcare_appointment_management_system.repository.PatientRepository;
 
+/** Finds patients and updates their profile. */
 @Service
 public class PatientService {
 

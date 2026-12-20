@@ -1,6 +1,5 @@
 package com.edutech.healthcare_appointment_management_system.controller;
 
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.*;
@@ -16,6 +15,7 @@ import com.edutech.healthcare_appointment_management_system.service.UserService;
 
 import java.util.Map;
 
+/** Sign-up for each role, and sign-in, which returns the token used on later requests. */
 @RestController
 
 public class RegisterAndLoginController {

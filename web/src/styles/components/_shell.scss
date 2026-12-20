@@ -1,0 +1,110 @@
+// Navigation bar and page area
+.navbar {
+  position: sticky; top: 0; z-index: 1000;
+  display: flex; align-items: center; gap: 2rem;
+  height: var(--navbar-height);
+  padding: 0 1.5rem;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.nav-links { display: flex; align-self: stretch; gap: 1.5rem; }
+.nav-link {
+  display: flex; align-items: center;
+  border-bottom: 3px solid transparent;
+  border-top: 3px solid transparent;   // balances the line below, so the text stays centred
+  color: var(--text-muted); font-weight: 600; text-decoration: none;
+
+  svg { display: none; }
+  &:hover { color: var(--text); }
+  &.active { color: var(--primary); border-bottom-color: var(--primary); }
+}
+
+.nav-right { display: flex; align-items: center; gap: 0.75rem; margin-left: auto; }
+
+.icon-btn {
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px;
+  border: 0; border-radius: var(--radius); background: none; color: var(--text-muted);
+  &:hover { background: var(--page); color: var(--text); }
+}
+
+.count {
+  position: absolute; top: 4px; right: 2px;
+  min-width: 18px; padding: 0 4px; border-radius: 9px;
+  background: var(--danger); color: #fff; font-size: 0.75rem; font-weight: 600; line-height: 18px; text-align: center;
+}
+
+.account {
+  display: flex; align-items: center; gap: 0.6rem;
+  padding: 0.25rem; border: 0; border-radius: var(--radius); background: none; text-align: right;
+  &:hover { background: var(--page); }
+}
+.account-name { display: flex; flex-direction: column; font-weight: 600; line-height: 1.2; }
+.account-name .muted { font-size: 0.875rem; font-weight: 400; }
+.account .avatar { --size: 36px; }
+
+.popup-anchor { position: relative; }
+.popup {
+  position: absolute; top: calc(100% + 8px); right: 0;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-popup);
+}
+.notifications { width: 360px; max-height: 440px; overflow-y: auto; }
+.popup-header { display: flex; align-items: center; justify-content: space-between; padding: 0.8rem 1rem; border-bottom: 1px solid var(--border); }
+.popup-header h2 { font-size: 1.05rem; }
+.notification {
+  display: block; width: 100%; padding: 0.75rem 1rem; border: 0; border-bottom: 1px solid var(--border); background: none; text-align: left;
+  &:last-child { border-bottom: 0; }
+  &:hover { background: var(--surface-alt); }
+  &.unread { background: var(--primary-tint); font-weight: 600; }
+  .muted { display: block; font-size: 0.9rem; font-weight: 400; }
+}
+.account-menu { width: 180px; padding: 0.35rem; }
+.account-menu button {
+  display: block; width: 100%; min-height: 42px; padding: 0.4rem 0.75rem; border: 0; border-radius: 4px; background: none; text-align: left;
+  &:hover { background: var(--page); }
+}
+
+@media (max-width: 768px) {
+  .navbar { gap: 0.5rem; padding: 0 1rem; }
+  .account-name { display: none; }
+
+  // Phone tab bar: every page is one tap away, within reach of the thumb
+  .nav-links {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 950; gap: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--surface); border-top: 1px solid var(--border);
+  }
+  .nav-link {
+    flex: 1 1 0; flex-direction: column; justify-content: center; gap: 0.15rem;
+    height: var(--tabbar-height); border: 0; font-size: 0.85rem; line-height: 1.2; text-align: center;
+    svg { display: block; }
+  }
+}
+
+@media (max-width: 480px) {
+  .notifications { position: fixed; top: calc(var(--navbar-height) + 6px); left: 0.75rem; right: 0.75rem; width: auto; }
+  .register { display: none; }   // the landing page offers it again just below
+}
+
+.page-content {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 6rem;   // the bottom space keeps the help button off the last row
+}
+
+@media (max-width: 768px) {
+  .page-content { padding: 1.25rem 1rem 9.5rem; }   // plus the tab bar
+}
+
+.brand { display: inline-flex; align-items: center; gap: 0.55rem; color: var(--primary); font-size: 1.2rem; font-weight: 700; text-decoration: none; }
+
+.medicine { margin: 0; min-width: 0; border: 0; border-bottom: 1px solid var(--border); }
+.medicine:last-child { border-bottom: 0; }
+.show-more { padding: 1rem; text-align: center; border-top: 1px solid var(--border); }
+
+// Thin line at the top while requests run. Most end before the delay does, so it does not flicker.
+.progress { position: fixed; top: 0; left: 0; z-index: 10002; width: 35%; height: 3px; background: var(--primary); animation: slide 1.1s ease-in-out 0.3s infinite backwards; }
+@keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(290%); } }

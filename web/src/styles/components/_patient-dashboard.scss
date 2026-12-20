@@ -1,0 +1,36 @@
+// Patient start page
+.patient-dashboard {
+  .next { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem 2rem; padding: 1.25rem; }
+  .next h2 { font-size: 1rem; color: var(--text-muted); }
+  .next .when { margin: 0.15rem 0; font-size: 1.35rem; font-weight: 600; line-height: 1.25; }
+
+  .next-photo { --size: 64px; }
+  .next-text { flex: 1 1 190px; min-width: 0; }
+
+  .columns { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+
+  .visits li {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto 92px; gap: 1rem; align-items: center;
+    padding: 0.75rem 1.25rem; border-bottom: 1px solid var(--border);
+    &:last-child { border-bottom: 0; }
+    .badge { justify-self: end; }
+  }
+
+  .vitals {
+    margin: 0; padding: 0.35rem 1.25rem;
+    > div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.5rem 0; border-bottom: 1px solid var(--border); }
+    > div:last-child { border-bottom: 0; }
+    dt { color: var(--text-muted); }
+    dd { margin: 0; font-weight: 600; }
+    dd .muted { font-weight: 400; }
+  }
+  .note { padding: 0 1.25rem 1rem; font-size: 0.925rem; }
+
+  @media (max-width: 900px) { .columns { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+  @media (max-width: 480px) {
+    .next .row-actions { width: 100%; }
+    .next .btn { flex: 1 1 130px; }
+    .visits li { grid-template-columns: auto minmax(0, 1fr) auto; gap: 0.25rem 0.75rem; padding: 0.75rem 1rem; }
+    .visits .visit-time { grid-area: 2 / 2; }
+  }
+}

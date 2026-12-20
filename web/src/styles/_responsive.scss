@@ -1,0 +1,52 @@
+// Phones and small tablets
+@media (max-width: 768px) {
+  h1 { font-size: 1.5rem; }
+  .page-header { margin-bottom: 1.25rem; }
+  .page-header > .btn { width: 100%; }
+
+  // Fingers need about 44px
+  .btn:not(.btn-link), .chip { min-height: 44px; }
+  // iOS zooms the page when a focused field is under 16px
+  .form-control { font-size: 16px; min-height: 44px; }
+
+  .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .summary > div { padding: 0.8rem 1rem; }
+  .summary > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .summary dd { font-size: 1.35rem; }
+
+  .chips { width: 100%; }
+  .chip { flex: 1 0 auto; padding: 0.4rem 0.6rem; font-size: 0.925rem; }
+  .list-tools .form-control { flex-basis: 100%; max-width: none; }
+  .date-filter .form-group { flex: 1 1 130px; min-width: 0; }
+  .date-filter .btn { flex: 1 1 130px; }
+
+  // A wide table does not fit a phone, so each row becomes a block of label and value.
+  // The label comes from the cell's data-label attribute.
+  .stack-table {
+    &, tbody, tr { display: block; }
+    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    tbody tr { padding: 0.9rem 1rem; }
+    tbody td {
+      display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 0.75rem; align-items: baseline; justify-items: start;
+      padding: 0.2rem 0; text-align: left; overflow-wrap: anywhere;
+      &::before { content: attr(data-label); color: var(--text-muted); font-size: 0.925rem; font-weight: 400; }
+    }
+    .notes-cell { max-width: none; white-space: normal; }
+    td[data-label='Actions'] { display: block; padding-top: 0.6rem; }
+    td[data-label='Actions']:has(.no-action) { display: none; }
+    td[data-label='Actions']::before { content: none; }
+    td[data-label='Actions'] .btn { flex: 1 1 auto; }
+  }
+
+  // Dialogs open from the bottom, within reach of the thumb
+  .modal-overlay { align-items: flex-end; padding: 0; }
+  .modal-card { max-width: none; max-height: 92vh; max-height: 92dvh; border-radius: 12px 12px 0 0; }
+  .modal-body { padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom)); }
+  .form-actions { flex-wrap: wrap; }
+  .form-actions > .btn { flex: 1 1 140px; }
+}
+
+// The help button sits above the phone tab bar, where there is one
+@media (max-width: 768px) {
+  body:has(.nav-links) .help-desk .chat { bottom: calc(var(--tabbar-height) + 0.9rem + env(safe-area-inset-bottom)); }
+}

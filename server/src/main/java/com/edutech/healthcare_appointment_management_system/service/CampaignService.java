@@ -1,6 +1,5 @@
 package com.edutech.healthcare_appointment_management_system.service;
 
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -10,6 +9,7 @@ import com.edutech.healthcare_appointment_management_system.repository.CampaignR
 
 import java.util.List;
 
+/** Reads and stores campaigns. */
 @Service
 public class CampaignService {
 

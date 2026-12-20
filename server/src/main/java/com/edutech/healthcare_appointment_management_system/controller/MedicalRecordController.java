@@ -1,6 +1,5 @@
 package com.edutech.healthcare_appointment_management_system.controller;
 
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -12,6 +11,7 @@ import com.edutech.healthcare_appointment_management_system.service.MedicalRecor
 
 import java.util.List;
 
+/** Reads and writes medical records outside the doctor's own pages. */
 @RestController
 @RequestMapping("/api/medical-records")
 @CrossOrigin(origins = "*")

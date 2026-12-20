@@ -3,6 +3,7 @@ package com.edutech.healthcare_appointment_management_system.entity;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import javax.persistence.*;
 
+/** A reception employee's details. Sign-in data is kept separately in User. */
 @DiscriminatorValue("RECEPTIONIST")
 @Entity
 @Table(name = "receptionists")

@@ -1,0 +1,6 @@
+// Past visits of a patient
+.history-page {
+  dl { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 0.5rem 1rem; margin: 0 0 1.1rem; }
+  dt { color: var(--text-muted); }
+  dd { margin: 0; overflow-wrap: anywhere; }
+}

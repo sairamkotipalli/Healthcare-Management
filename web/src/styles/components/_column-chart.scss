@@ -1,0 +1,35 @@
+// Column chart with readout and table
+.column-chart {
+  .chart { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 0.6rem; touch-action: pan-y; }
+
+  .scale { display: flex; flex-direction: column; justify-content: space-between; margin: -0.6em 0; color: var(--text-muted); font-size: 0.85rem; line-height: 1.2; text-align: right; font-variant-numeric: tabular-nums; }
+
+  .plot {
+    position: relative; height: 180px;
+    border-bottom: 1px solid var(--border-strong);
+    // Two hairlines: the top of the axis and half-way
+    background:
+      linear-gradient(var(--border), var(--border)) 0 0 / 100% 1px no-repeat,
+      linear-gradient(var(--border), var(--border)) 0 50% / 100% 1px no-repeat;
+  }
+  .columns { display: flex; height: 100%; }
+  // The whole slot reacts to the pointer, not only the painted column
+  .slot { display: flex; flex: 1 1 0; align-items: flex-end; justify-content: center; padding: 0 1px; min-width: 0; }
+  .slot.active { background: var(--primary-tint); }
+  .column { width: 100%; max-width: 24px; border-radius: 4px 4px 0 0; background: var(--chart); }
+  .slot.active .column { background: var(--primary); }
+
+  .readout {
+    position: absolute; top: -6px; transform: translate(-50%, -100%); z-index: 2; pointer-events: none;
+    display: flex; flex-direction: column; padding: 0.4rem 0.7rem; white-space: nowrap; line-height: 1.35;
+    background: var(--surface); border: 1px solid var(--border-strong); border-radius: 4px; box-shadow: var(--shadow-popup);
+    span { color: var(--text-muted); font-size: 0.9rem; }
+  }
+
+  .ticks { grid-column: 2; display: flex; padding-top: 0.35rem; color: var(--text-muted); font-size: 0.85rem; }
+  .ticks span { display: flex; flex: 1 1 0; justify-content: center; min-width: 0; height: 1.4em; white-space: nowrap; }
+
+  details { margin-top: 0.75rem; }
+  summary { width: fit-content; color: var(--primary); font-size: 0.925rem; cursor: pointer; }
+  details .table-container { max-height: 240px; overflow-y: auto; margin-top: 0.5rem; }
+}

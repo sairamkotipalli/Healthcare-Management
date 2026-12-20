@@ -3,6 +3,7 @@ package com.edutech.healthcare_appointment_management_system.entity;
 import javax.persistence.*;
 import java.time.LocalDateTime;
 
+/** A short piece of general health advice. */
 @Entity
 @Table(name = "health_tips")
 public class HealthTip {

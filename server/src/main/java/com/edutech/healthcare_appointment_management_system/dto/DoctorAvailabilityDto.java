@@ -3,6 +3,7 @@ package com.edutech.healthcare_appointment_management_system.dto;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
+/** A free period a doctor wants to publish. */
 public class DoctorAvailabilityDto {
     private LocalDate date;
     private LocalTime startTime;

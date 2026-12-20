@@ -1,6 +1,5 @@
 package com.edutech.healthcare_appointment_management_system.controller;
 
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -11,6 +10,7 @@ import com.edutech.healthcare_appointment_management_system.dto.ChatRequest;
 import com.edutech.healthcare_appointment_management_system.dto.ChatResponse;
 import com.edutech.healthcare_appointment_management_system.service.ChatService;
 
+/** Receives help desk messages and passes them to ChatService. */
 @RestController
 @RequestMapping("/api/chat")
 

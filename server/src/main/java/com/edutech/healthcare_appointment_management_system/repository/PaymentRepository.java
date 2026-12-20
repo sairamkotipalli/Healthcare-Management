@@ -8,6 +8,7 @@ import com.edutech.healthcare_appointment_management_system.entity.Payment;
 
 import java.util.List;
 
+/** Database access for invoices. */
 @Repository
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
     List<Payment> findByDoctorId(Long doctorId);
@@ -15,4 +16,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     @Override
     @EntityGraph(attributePaths = {"doctor", "appointment", "appointment.patient", "appointment.doctor"})
     List<Payment> findAll();
+
+    @EntityGraph(attributePaths = {"doctor", "appointment", "appointment.patient", "appointment.doctor"})
+    List<Payment> findByStatusNotOrderByIdDesc(String status);
 }

@@ -12,6 +12,10 @@ import com.edutech.healthcare_appointment_management_system.entity.Appointment;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * Appointment queries. The entity graphs load patient and doctor in the same query;
+ * without them a list of 100 appointments would cost up to 200 more.
+ */
 @Repository
 public interface AppointmentRepository extends JpaRepository<Appointment, Long> {
     @EntityGraph(attributePaths = {"patient", "doctor"})
@@ -59,6 +63,10 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
 
     long countByPatientIdAndAppointmentTimeAfter(Long patientId, LocalDateTime time);
 
+    @Query("SELECT COUNT(a) FROM Appointment a WHERE a.doctor.id = :doctorId AND a.appointmentTime > :now "
+            + "AND UPPER(a.status) NOT IN ('CANCELLED', 'COMPLETED')")
+    long countUpcomingForDoctor(@Param("doctorId") Long doctorId, @Param("now") LocalDateTime now);
+
     long countByDoctorIdAndAppointmentTimeBetween(Long doctorId, LocalDateTime start, LocalDateTime end);
 
     /** One row per doctor: name, number of appointments, number completed, revenue from completed ones. */
@@ -67,6 +75,14 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
             + "SUM(CASE WHEN UPPER(a.status) = 'COMPLETED' THEN COALESCE(a.fee, 0.0) ELSE 0.0 END) "
             + "FROM Appointment a JOIN a.doctor d GROUP BY d.name")
     List<Object[]> summarizeByDoctor();
+
+    /** One row per day that has appointments: date, all, completed, cancelled. Native because JPQL has no DATE(). */
+    @Query(value = "SELECT DATE(appointment_time), COUNT(*), "
+            + "SUM(CASE WHEN UPPER(status) = 'COMPLETED' THEN 1 ELSE 0 END), "
+            + "SUM(CASE WHEN UPPER(status) = 'CANCELLED' THEN 1 ELSE 0 END) "
+            + "FROM appointments WHERE appointment_time >= :start AND appointment_time < :end "
+            + "GROUP BY DATE(appointment_time)", nativeQuery = true)
+    List<Object[]> countPerDay(@Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
 
     @Query("SELECT a FROM Appointment a JOIN FETCH a.patient p JOIN FETCH p.user JOIN FETCH a.doctor d JOIN FETCH d.user "
             + "WHERE UPPER(a.status) IN ('PENDING', 'SCHEDULED') AND a.appointmentTime BETWEEN :start AND :end")

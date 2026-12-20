@@ -1,0 +1,49 @@
+// Sign-in and register pages
+.auth-page {
+  // Shared by the sign-in and register pages
+  & { display: block; min-height: 100vh; padding: 2rem 1rem 6rem; }
+
+  // Photo beside the form. A background, so phones never download it.
+  @media (min-width: 1200px) {
+    & { display: grid; grid-template-columns: minmax(0, 1fr) 38%; align-items: start; padding: 0; }
+    &::after {
+      content: ''; position: sticky; top: 0; height: 100vh;
+      background: var(--border) url('https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&crop=focalpoint&fp-x=0.42&w=800&h=1200&q=70') 40% center / cover;
+    }
+    .auth { width: 100%; padding: 3rem 0 6rem; }
+    .auth.wide { padding-left: 1.5rem; padding-right: 1.5rem; }
+  }
+
+  .auth { max-width: 420px; margin: 0 auto; }
+  .auth.wide { max-width: 720px; }
+  .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2.25rem; }
+  h1 { margin-bottom: 0.25rem; }
+  .intro { margin-bottom: 1.25rem; color: var(--text-muted); }
+  .switch { margin-top: 1.25rem; text-align: center; }
+
+  @media (max-width: 600px) { & { padding-top: 1.25rem; } .top { margin-bottom: 1.5rem; } }
+
+  .password { position: relative; }
+  .password .form-control { padding-right: 4.5rem; }
+  .password button { position: absolute; top: 0; right: 0; height: 100%; padding: 0 0.9rem; }
+
+  // Edge adds its own reveal icon, which would sit on top of ours
+  input::-ms-reveal { display: none; }
+
+  .roles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; margin-bottom: 1rem; }
+  .role {
+    padding: 0.75rem 0.9rem; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); text-align: left;
+    &:hover { background: var(--surface-alt); }
+    &.selected { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); background: var(--primary-tint); }
+    span { display: block; color: var(--text-muted); font-size: 0.925rem; }
+  }
+
+  .password-rules { margin-top: 0.4rem; color: var(--text-muted); font-size: 0.925rem; }
+  .password-rules .met { color: var(--success); }
+  .password-rules li::before { content: '–'; display: inline-block; width: 1.1em; }
+  .password-rules .met::before { content: '✓'; }
+
+  @media (max-width: 600px) {
+    .roles { grid-template-columns: minmax(0, 1fr); }
+  }
+}

@@ -5,6 +5,10 @@ import javax.persistence.*;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * The result of a visit. Age, weight and height are stored here as measured that day,
+ * so the history stays correct when the patient's profile changes.
+ */
 @Entity
 @com.fasterxml.jackson.annotation.JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 @Table(name = "medical_records")

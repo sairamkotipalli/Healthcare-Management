@@ -1,6 +1,5 @@
 package com.edutech.healthcare_appointment_management_system.service;
 
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -11,6 +10,7 @@ import com.edutech.healthcare_appointment_management_system.repository.Reception
 
 import java.util.Map;
 
+/** Finds reception staff and updates their profile. */
 @Service
 public class ReceptionistService {
 

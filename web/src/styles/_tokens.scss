@@ -1,0 +1,36 @@
+// Design tokens. Every colour in the app comes from here.
+//
+// Why petrol blue: it is calm, common in clinical software, and dark enough (over 7:1 on white)
+// to be used for text and buttons. Green, amber and red are kept for status only, so a coloured
+// label always means something.
+:root {
+  --primary: #0f5673;
+  --primary-hover: #0a4259;
+  --primary-tint: #e6f0f4;
+
+  --chart: #1f7ba3;          // a lighter step of the primary, easier to see as a thin bar
+  --chart-open: #b07a14;     // like --warning, but light enough for a filled shape
+
+  --success: #1c6b40;
+  --success-tint: #e5f3ea;
+  --warning: #7d5200;
+  --warning-tint: #fbf0d9;
+  --danger: #ab2a20;
+  --danger-tint: #fbeae8;
+
+  --page: #f3f5f7;
+  --surface: #ffffff;
+  --surface-alt: #f8fafb;
+  --border: #d7dee4;
+  --border-strong: #8494a1;   // form fields need 3:1 against white
+
+  --text: #1b2a35;
+  --text-muted: #54646f;
+
+  --radius: 8px;             // buttons and fields
+  --radius-card: 12px;
+  --shadow-card: 0 1px 3px rgba(27, 42, 53, 0.07);
+  --shadow-popup: 0 6px 24px rgba(27, 42, 53, 0.16);
+  --navbar-height: 60px;
+  --tabbar-height: 58px;     // phones only
+}

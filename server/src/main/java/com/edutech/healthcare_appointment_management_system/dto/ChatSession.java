@@ -1,5 +1,6 @@
 package com.edutech.healthcare_appointment_management_system.dto;
 
+/** Where one person is in the help desk's booking steps, and the answers given so far. */
 public class ChatSession {
     private String username;
     private String state = "IDLE"; // IDLE, WAITING_FOR_ISSUE, WAITING_FOR_DOCTOR, WAITING_FOR_TIME

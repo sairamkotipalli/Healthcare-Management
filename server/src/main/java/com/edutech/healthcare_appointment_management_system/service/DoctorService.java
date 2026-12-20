@@ -1,6 +1,5 @@
 package com.edutech.healthcare_appointment_management_system.service;
 
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -14,6 +13,7 @@ import com.edutech.healthcare_appointment_management_system.repository.DoctorRep
 
 import java.util.List;
 
+/** Finds doctors and updates their availability. */
 @Service
 @Transactional
 public class DoctorService {

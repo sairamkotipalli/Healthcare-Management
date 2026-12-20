@@ -1,6 +1,5 @@
 package com.edutech.healthcare_appointment_management_system.service;
 
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -12,17 +11,21 @@ import com.edutech.healthcare_appointment_management_system.repository.Appointme
 import com.edutech.healthcare_appointment_management_system.repository.DoctorRepository;
 import com.edutech.healthcare_appointment_management_system.repository.PatientRepository;
 
+import com.edutech.healthcare_appointment_management_system.dto.DailyAppointmentsDto;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.HashMap;
 import java.util.Map;
 
+/** Counts and totals for the dashboards, calculated by the database instead of by loading every row. */
 @Service
 public class DashboardService {
 
     @Autowired private AppointmentRepository appointmentRepository;
     @Autowired private DoctorRepository doctorRepository;
     @Autowired private PatientRepository patientRepository;
-
 
     public DashboardStatsDto getPatientStats(String username) {
         Patient patient = patientRepository.findByUserUsername(username)
@@ -57,6 +60,7 @@ public class DashboardService {
 
         return DashboardStatsDto.builder()
                 .todayAppointments((long) todayCount)
+                .upcomingAppointments(appointmentRepository.countUpcomingForDoctor(doctor.getId(), LocalDateTime.now()))
                 .totalPatients(totalPatients)
                 .totalAppointments(totalAppts)
                 .build();
@@ -64,7 +68,8 @@ public class DashboardService {
 
     public DashboardStatsDto getReceptionistStats() {
         long total = appointmentRepository.count();
-        long pending = appointmentRepository.countByStatus("SCHEDULED");
+        // Patients book as "SCHEDULED", reception as "Pending"; both are still to come
+        long pending = appointmentRepository.countByStatus("SCHEDULED") + appointmentRepository.countByStatus("PENDING");
         long cancelled = appointmentRepository.countByStatus("CANCELLED");
         long totalDoctors = doctorRepository.count();
         long totalPatients = patientRepository.count();
@@ -78,8 +83,28 @@ public class DashboardService {
                 .build();
     }
 
+    /** The last days up to and including today. Days without appointments are included as zero. */
+    public List<DailyAppointmentsDto> getDailyAppointments(int days) {
+        LocalDate first = LocalDate.now().minusDays(days - 1L);
+        Map<String, Object[]> byDate = new HashMap<>();
+        for (Object[] row : appointmentRepository.countPerDay(first.atStartOfDay(), LocalDate.now().plusDays(1).atStartOfDay())) {
+            byDate.put(row[0].toString(), row);
+        }
+
+        List<DailyAppointmentsDto> result = new ArrayList<>();
+        for (int i = 0; i < days; i++) {
+            String date = first.plusDays(i).toString();
+            Object[] row = byDate.get(date);
+            long all = row == null ? 0 : ((Number) row[1]).longValue();
+            long completed = row == null ? 0 : ((Number) row[2]).longValue();
+            long cancelled = row == null ? 0 : ((Number) row[3]).longValue();
+            result.add(new DailyAppointmentsDto(date, completed, all - completed - cancelled, cancelled));
+        }
+        return result;
+    }
+
     public DashboardStatsDto getAdminStats() {
-                long totalDoctors = doctorRepository.count();
+        long totalDoctors = doctorRepository.count();
         long totalPatients = patientRepository.count();
 
         long totalAppointments = 0;

@@ -1,0 +1,6 @@
+// Paper carries only the document, not the app around it
+@media print {
+  .navbar, .help-desk, .toasts, .progress, .no-print { display: none !important; }
+  html, body { background: #fff; }
+  .page-content { padding: 0 !important; max-width: none !important; }
+}

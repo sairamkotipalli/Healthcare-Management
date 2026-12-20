@@ -9,6 +9,7 @@ import com.edutech.healthcare_appointment_management_system.service.CampaignServ
 
 import java.util.List;
 
+/** Health campaigns: everyone signed in reads them, administrators add them. */
 @RestController
 @RequestMapping("/api/campaigns")
 

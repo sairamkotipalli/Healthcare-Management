@@ -14,6 +14,7 @@ import com.edutech.healthcare_appointment_management_system.repository.DoctorRep
 import java.time.LocalDate;
 import java.util.List;
 
+/** A doctor's published slots, and the taken times shown in booking forms. */
 @Service
 @Transactional
 public class DoctorAvailabilityService {
@@ -33,6 +34,13 @@ public class DoctorAvailabilityService {
 
     public List<DoctorAvailability> getAvailableSlots(Long doctorId, LocalDate date) {
         return availabilityRepository.findByDoctorIdAndDateAndIsBookedFalse(doctorId, date);
+    }
+
+    /** Taken times only, as start/end pairs: no patient details. */
+    public List<java.util.Map<String, String>> getBookedTimes(Long doctorId, LocalDate date) {
+        return availabilityRepository.findByDoctorIdAndDateAndIsBookedTrueOrderByStartTime(doctorId, date).stream()
+                .map(s -> java.util.Map.of("start", s.getStartTime().toString(), "end", s.getEndTime().toString()))
+                .collect(java.util.stream.Collectors.toList());
     }
 
     public void deleteAvailability(Long availabilityId, String username) {

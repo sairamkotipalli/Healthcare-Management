@@ -3,15 +3,16 @@ package com.edutech.healthcare_appointment_management_system.dto;
 import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.LocalDateTime;
- 
+
+/** A notification as the client receives it. */
 public class NotificationDto {
     private Long id;
     private String message;
     private LocalDateTime timestamp;
     private Long userId;
  
-    @JsonProperty("isRead")     // ✅ force JSON key name
-    private boolean isRead;
+    @JsonProperty("isRead")
+    private boolean isRead;   // without the annotation Jackson would name it "read"
  
     private String type;
  
@@ -38,11 +39,10 @@ public class NotificationDto {
     public Long getUserId() { return userId; }
     public void setUserId(Long userId) { this.userId = userId; }
  
-    //Output JSON will be: "isRead": true/false
     @JsonProperty("isRead")
     public boolean isRead() { return isRead; }
  
-    //Accept both "read" and "isRead" if any old data exists
+    // Accept both "read" and "isRead" if any old data exists
     @JsonProperty("isRead")
     @JsonAlias({"read"})
     public void setRead(boolean read) { this.isRead = read; }

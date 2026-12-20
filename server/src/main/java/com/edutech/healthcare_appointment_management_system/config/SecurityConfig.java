@@ -6,6 +6,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
 import org.springframework.security.config.annotation.method.configuration.EnableGlobalMethodSecurity;
@@ -15,13 +16,18 @@ import org.springframework.security.config.annotation.web.configuration.WebSecur
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
  
 import java.util.Arrays;
- 
+
+/**
+ * Who may call what. Requests carry a signed token (JWT) instead of a server session, so the API
+ * can restart or run as several copies without signing anyone out.
+ */
 @Configuration
 @EnableWebSecurity
 @EnableGlobalMethodSecurity(prePostEnabled = true)
@@ -40,13 +46,13 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
             .passwordEncoder(passwordEncoder());
     }
  
-    // Authorization (ROLE‑based access)
+    // Authorization (ROLE based access)
     @Override
     protected void configure(HttpSecurity http) throws Exception {
  
         http
             .cors().and()
-            .csrf().disable()
+            .csrf().disable()   // only needed with cookie sign-in
  
             .authorizeRequests()
  
@@ -55,8 +61,13 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
                 "/api/user/login",
                 "/api/patient/register",
                 "/api/doctor/register",
-                "/api/receptionist/register"
+                "/api/receptionist/register",
+                "/error"   // the page behind error answers; refusing it would turn every 404 into a 401
             ).permitAll()
+
+            //  Profile pictures load through <img>, which cannot send a token. Their names are
+            //  random UUIDs. Medical files share the folder but not the prefix, so stay protected.
+            .antMatchers(HttpMethod.GET, "/uploads/profile_*").permitAll()
  
             //  PATIENT + RECEPTIONIST shared access
             .antMatchers(
@@ -98,7 +109,14 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
  
             //  STATELESS (JWT)
             .sessionManagement()
-            .sessionCreationPolicy(SessionCreationPolicy.STATELESS);
+            .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
+
+            .and()
+
+            //  No token or an expired one: 401, which sends the person to the sign-in page.
+            //  The default is 403, the same as "wrong role", so the site could not tell them apart.
+            .exceptionHandling()
+            .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED));
  
         //  JWT Filter
         http.addFilterBefore(jwtRequestFilter, UsernamePasswordAuthenticationFilter.class);
@@ -108,6 +126,7 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
+        // Any site may call the API: it uses no cookies, so another site has no sign-in to misuse
         config.setAllowedOriginPatterns(Arrays.asList("*"));
         config.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
         config.setAllowedHeaders(Arrays.asList("*"));
@@ -119,13 +138,13 @@ public class SecurityConfig extends WebSecurityConfigurerAdapter {
         return source;
     }
  
-    // Password Encoder
+    // BCrypt is slow on purpose, which makes stolen hashes hard to guess
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
  
-    //  Authentication Manager
+    // Exposed as a bean so the sign-in controller can check passwords
     @Bean
     @Override
     public AuthenticationManager authenticationManagerBean() throws Exception {

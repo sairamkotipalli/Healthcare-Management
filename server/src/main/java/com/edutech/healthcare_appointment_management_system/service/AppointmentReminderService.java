@@ -26,13 +26,13 @@ public class AppointmentReminderService {
             if (minutesUntil > 15 && minutesUntil <= 30
                     && appointmentRepository.claim30MinuteReminder(appt.getId()) == 1) {
                 notifyBoth(appt, "REMINDER_30",
-                        "Reminder: You have an appointment with Dr. " + appt.getDoctor().getName() + " in 30 minutes.",
-                        "Reminder: Appointment with Patient " + appt.getPatient().getName() + " in 30 minutes.");
+                        "Your appointment with Dr. " + appt.getDoctor().getName() + " starts in 30 minutes.",
+                        "Your appointment with " + appt.getPatient().getName() + " starts in 30 minutes.");
             } else if (minutesUntil <= 5
                     && appointmentRepository.claim5MinuteReminder(appt.getId()) == 1) {
                 notifyBoth(appt, "REMINDER_5",
-                        "URGENT: Your appointment with Dr. " + appt.getDoctor().getName() + " starts in 5 minutes! Please join or be ready.",
-                        "URGENT: Appointment with Patient " + appt.getPatient().getName() + " starts in 5 minutes!");
+                        "Your appointment with Dr. " + appt.getDoctor().getName() + " starts in 5 minutes.",
+                        "Your appointment with " + appt.getPatient().getName() + " starts in 5 minutes.");
             }
         }
     }

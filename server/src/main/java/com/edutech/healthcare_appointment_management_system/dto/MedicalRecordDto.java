@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.edutech.healthcare_appointment_management_system.entity.PrescriptionItem;
 
+/** What a doctor enters after a visit. */
 public class MedicalRecordDto {
     private Integer age;
     private Double weight;

@@ -3,6 +3,7 @@ package com.edutech.healthcare_appointment_management_system.entity;
 import javax.persistence.*;
 import java.time.LocalDateTime;
 
+/** A file attached to a medical record. The file itself is on disk; this row holds its name and type. */
 @Entity
 @Table(name = "file_reports")
 public class FileReport {

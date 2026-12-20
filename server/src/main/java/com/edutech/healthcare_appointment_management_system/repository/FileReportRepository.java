@@ -7,6 +7,7 @@ import com.edutech.healthcare_appointment_management_system.entity.FileReport;
 
 import java.util.List;
 
+/** Database access for attached files. */
 @Repository
 public interface FileReportRepository extends JpaRepository<FileReport, Long> {
     List<FileReport> findByMedicalRecordId(Long medicalRecordId);

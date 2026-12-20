@@ -1,0 +1,20 @@
+// Own profile
+.profile-page {
+  .profile { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+
+  .photo-card { text-align: center; }
+  .photo {
+    display: grid; place-items: center; width: 120px; height: 120px; margin: 0 auto 1rem;
+    border-radius: 50%; object-fit: cover; background: var(--primary-tint); color: var(--primary); font-size: 2.75rem; font-weight: 600;
+  }
+  .photo-card .btn { margin-top: 0.9rem; }
+  .photo-card .btn.disabled { opacity: 0.55; }
+  // The real file input is hidden, so its label shows the keyboard focus
+  .photo-card .btn:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+  @media (max-width: 860px) {
+    .profile { grid-template-columns: minmax(0, 1fr); gap: 0; }
+    .photo-card { display: flex; align-items: center; gap: 1.25rem; text-align: left; }
+    .photo { width: 84px; height: 84px; margin: 0; font-size: 2rem; flex-shrink: 0; }
+  }
+}

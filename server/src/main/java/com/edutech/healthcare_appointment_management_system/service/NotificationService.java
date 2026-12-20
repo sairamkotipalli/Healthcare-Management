@@ -1,6 +1,5 @@
 package com.edutech.healthcare_appointment_management_system.service;
 
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -9,18 +8,16 @@ import com.edutech.healthcare_appointment_management_system.dto.NotificationDto;
 import com.edutech.healthcare_appointment_management_system.entity.Notification;
 import com.edutech.healthcare_appointment_management_system.exception.ResourceNotFoundException;
 import com.edutech.healthcare_appointment_management_system.repository.NotificationRepository;
-import com.edutech.healthcare_appointment_management_system.repository.UserRepository;
 
 import java.util.List;
 import java.util.stream.Collectors;
 
+/** Stores notifications. The website asks for new ones every half minute. */
 @Service
 @Transactional
 public class NotificationService {
 
     @Autowired private NotificationRepository notificationRepository;
-    @Autowired private UserRepository userRepository;
-    @Autowired private SseNotificationService sseNotificationService;
 
     public Notification createNotification(Long userId, String message, String type) {
         Notification notification = Notification.builder()
@@ -29,13 +26,7 @@ public class NotificationService {
                 .type(type)
                 .isRead(false)
                 .build();
-        Notification saved = notificationRepository.save(notification);
-        
-        userRepository.findById(userId).ifPresent(user -> {
-            sseNotificationService.sendNotification(user.getUsername(), toDto(saved));
-        });
-        
-        return saved;
+        return notificationRepository.save(notification);
     }
 
     public List<NotificationDto> getByUser(Long userId) {

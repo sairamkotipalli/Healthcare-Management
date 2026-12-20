@@ -4,6 +4,10 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import javax.persistence.*;
 import java.time.LocalDateTime;
 
+/**
+ * A visit of one patient to one doctor. The fee is copied from the doctor when booking,
+ * so a later price change does not alter old appointments.
+ */
 @Entity
 @com.fasterxml.jackson.annotation.JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 @Table(name = "appointments", indexes = {

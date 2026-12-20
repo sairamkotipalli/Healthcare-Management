@@ -1,0 +1,102 @@
+// Buttons and form fields
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 40px;
+  padding: 0.45rem 1rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: none;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 0.12s, border-color 0.12s;
+
+  &:disabled { opacity: 0.55; }
+}
+
+.btn-primary {
+  background: var(--primary);
+  color: #fff;
+  &:hover:not(:disabled) { background: var(--primary-hover); color: #fff; }
+}
+
+.btn-outline {
+  background: var(--surface);
+  border-color: var(--border-strong);
+  color: var(--text);
+  &:hover:not(:disabled) { background: var(--surface-alt); border-color: var(--text-muted); color: var(--text); }
+}
+
+.btn-danger {
+  background: var(--danger);
+  color: #fff;
+  &:hover:not(:disabled) { background: #8c2018; }
+}
+
+// For destructive actions that sit next to others and should not draw the eye
+.btn-quiet-danger {
+  color: var(--danger);
+  border-color: var(--border-strong);
+  background: var(--surface);
+  &:hover:not(:disabled) { background: var(--danger-tint); border-color: var(--danger); }
+}
+
+.btn-link {
+  min-height: 0;
+  padding: 0;
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  &:hover { color: var(--primary-hover); }
+}
+
+.btn-sm { min-height: 34px; padding: 0.3rem 0.7rem; font-size: 0.925rem; }
+.btn-block { width: 100%; }
+
+.btn-spinner {
+  width: 1em; height: 1em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.form-group { margin-bottom: 1.1rem; }
+
+.form-label { display: block; margin-bottom: 0.3rem; font-weight: 600; font-size: 0.95rem; }
+
+.form-control {
+  display: block;
+  width: 100%;
+  min-height: 42px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+
+  &::placeholder { color: var(--text-muted); opacity: 1; }
+  &:focus { outline: 2px solid var(--primary); outline-offset: 0; border-color: var(--primary); }
+  &.is-invalid { border-color: var(--danger); }
+}
+textarea.form-control { resize: vertical; }
+.form-control + .form-control { margin-top: 0.5rem; }
+
+.invalid-feedback { display: block; margin-top: 0.3rem; color: var(--danger); font-size: 0.925rem; }
+.required { color: var(--danger); }
+
+// Fields side by side while there is room
+.form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 0 1.25rem; }
+
+.form-actions { display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.25rem; }
+
+// Search box directly above the list it filters
+.form-control.find { margin-bottom: 0.5rem; }
+
+// Fields left empty or wrong, once the person has been there
+.form-control[aria-invalid='true'] { border-color: var(--danger); }

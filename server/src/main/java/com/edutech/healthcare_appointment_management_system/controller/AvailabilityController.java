@@ -15,6 +15,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 
+/** Doctors publish and remove their free slots; booking forms read which times are free or taken. */
 @RestController
 @RequestMapping("/api/availability")
 public class AvailabilityController {
@@ -34,6 +35,13 @@ public class AvailabilityController {
             @PathVariable Long id) {
         availabilityService.deleteAvailability(id, userDetails.getUsername());
         return ResponseEntity.ok(Map.of("message", "Availability deleted successfully"));
+    }
+
+    @GetMapping("/booked/{doctorId}")
+    public ResponseEntity<List<Map<String, String>>> getBookedTimes(
+            @PathVariable Long doctorId,
+            @RequestParam String date) {
+        return ResponseEntity.ok(availabilityService.getBookedTimes(doctorId, LocalDate.parse(date)));
     }
 
     @GetMapping("/slots/{doctorId}")

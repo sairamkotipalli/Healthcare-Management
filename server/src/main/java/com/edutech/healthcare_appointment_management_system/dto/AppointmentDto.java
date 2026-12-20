@@ -1,5 +1,6 @@
 package com.edutech.healthcare_appointment_management_system.dto;
 
+/** Booking request. Reception may identify patient and doctor by id or by name. */
 public class AppointmentDto {
 
     private String appointmentTime;

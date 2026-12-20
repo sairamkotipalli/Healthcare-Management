@@ -7,6 +7,7 @@ import com.edutech.healthcare_appointment_management_system.entity.Receptionist;
 
 import java.util.Optional;
 
+/** Database access for reception staff. */
 @Repository
 public interface ReceptionistRepository extends JpaRepository<Receptionist, Long> {
     Optional<Receptionist> findByUserId(Long userId);

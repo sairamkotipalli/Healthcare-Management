@@ -13,6 +13,10 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Doctor time slots. The write locks make two bookings for the same day wait for each other,
+ * so both cannot see the same slot as free.
+ */
 @Repository
 public interface DoctorAvailabilityRepository extends JpaRepository<DoctorAvailability, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -24,4 +28,7 @@ public interface DoctorAvailabilityRepository extends JpaRepository<DoctorAvaila
             
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     List<DoctorAvailability> findByDoctorIdAndDateAndIsBookedFalse(Long doctorId, LocalDate date);
+
+    // No lock: only used to show which times are taken
+    List<DoctorAvailability> findByDoctorIdAndDateAndIsBookedTrueOrderByStartTime(Long doctorId, LocalDate date);
 }

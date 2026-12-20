@@ -1,5 +1,6 @@
 package com.edutech.healthcare_appointment_management_system.dto;
 
+/** Sign-in result: the token and the details the client shows. */
 public class LoginResponse {
     private String token;
     private String role;

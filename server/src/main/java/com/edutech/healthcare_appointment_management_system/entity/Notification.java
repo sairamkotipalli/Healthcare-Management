@@ -3,6 +3,7 @@ package com.edutech.healthcare_appointment_management_system.entity;
 import javax.persistence.*;
 import java.time.LocalDateTime;
 
+/** A message for one user, kept until read and after. */
 @Entity
 @Table(name = "notifications", indexes = {
     @javax.persistence.Index(name = "idx_notifications_user_id_timestamp", columnList = "userId, timestamp"),

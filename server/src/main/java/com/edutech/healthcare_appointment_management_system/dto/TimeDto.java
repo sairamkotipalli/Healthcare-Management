@@ -1,5 +1,6 @@
 package com.edutech.healthcare_appointment_management_system.dto;
 
+/** A doctor's new availability text. */
 public class TimeDto {
 
     private String availability;

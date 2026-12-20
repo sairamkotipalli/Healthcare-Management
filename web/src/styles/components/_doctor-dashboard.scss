@@ -1,0 +1,18 @@
+// Doctor start page
+.doctor-dashboard {
+  .columns { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+  .chart-body { padding-top: 2rem; }   // room for the readout above the tallest column
+
+  .availability { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.75rem; color: var(--text-muted); }
+  .availability .chips { width: auto; color: var(--text); }
+
+  .schedule li {
+    display: grid; grid-template-columns: 90px minmax(0, 1fr) auto; gap: 1rem; align-items: baseline;
+    padding: 0.8rem 1.25rem; border-bottom: 1px solid var(--border);
+    &:last-child { border-bottom: 0; }
+  }
+  .schedule time { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  @media (max-width: 480px) { .schedule li { grid-template-columns: 74px minmax(0, 1fr) auto; gap: 0.6rem; padding: 0.8rem 1rem; } }
+  @media (max-width: 900px) { .columns { grid-template-columns: minmax(0, 1fr); gap: 0; } }
+}

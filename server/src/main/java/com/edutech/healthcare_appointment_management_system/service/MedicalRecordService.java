@@ -1,6 +1,5 @@
 package com.edutech.healthcare_appointment_management_system.service;
 
-
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +17,7 @@ import com.edutech.healthcare_appointment_management_system.repository.PatientRe
 
 import java.util.List;
 
+/** Medical records and the rules for who may read them. */
 @Service
 @Transactional
 public class MedicalRecordService {

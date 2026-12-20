@@ -7,6 +7,7 @@ import com.edutech.healthcare_appointment_management_system.entity.User;
 
 import java.util.Optional;
 
+/** Database access for sign-in accounts. */
 @Repository
 public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByUsername(String username);

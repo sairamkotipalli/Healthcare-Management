@@ -7,6 +7,7 @@ import com.edutech.healthcare_appointment_management_system.entity.HealthTip;
 
 import java.util.List;
 
+/** Database access for health tips. */
 @Repository
 public interface HealthTipRepository extends JpaRepository<HealthTip, Long> {
     List<HealthTip> findByCategory(String category);

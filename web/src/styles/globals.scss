@@ -1,0 +1,24 @@
+// All styles. Shared building blocks first, then one file per component or page.
+// Change a colour once, in _tokens.scss.
+@use 'tokens';
+@use 'base';
+@use 'controls';
+@use 'components';
+@use 'components/admin-dashboard';
+@use 'components/auth';
+@use 'components/avatar';
+@use 'components/column-chart';
+@use 'components/doctor-dashboard';
+@use 'components/doctor-picker';
+@use 'components/help-desk';
+@use 'components/history';
+@use 'components/landing';
+@use 'components/patient-dashboard';
+@use 'components/prescription';
+@use 'components/profile';
+@use 'components/shell';
+@use 'components/skeleton';
+@use 'components/slot-picker';
+@use 'components/toasts';
+@use 'responsive';
+@use 'print';

@@ -1,5 +1,6 @@
 package com.edutech.healthcare_appointment_management_system.dto;
 
+/** Profile of any role. Fields that do not apply to the role stay null. */
 public class ProfileDTO {
     private String name;
     private String email;

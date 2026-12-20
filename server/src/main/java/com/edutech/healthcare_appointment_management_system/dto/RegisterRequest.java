@@ -1,5 +1,6 @@
 package com.edutech.healthcare_appointment_management_system.dto;
 
+/** Sign-up details for every role; specialty and availability are for doctors. */
 public class RegisterRequest {
 
     private String username;

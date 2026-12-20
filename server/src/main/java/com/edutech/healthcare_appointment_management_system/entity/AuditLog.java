@@ -3,6 +3,7 @@ package com.edutech.healthcare_appointment_management_system.entity;
 import javax.persistence.*;
 import java.time.LocalDateTime;
 
+/** Who did what and when. The table exists, but nothing writes to it yet. */
 @Entity
 @Table(name = "audit_logs")
 public class AuditLog {

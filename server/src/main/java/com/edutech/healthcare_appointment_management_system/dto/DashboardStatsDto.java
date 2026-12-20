@@ -2,6 +2,7 @@ package com.edutech.healthcare_appointment_management_system.dto;
 
 import java.util.Map;
 
+/** Figures for all dashboards. Each role fills only its own fields; the rest stay null. */
 public class DashboardStatsDto {
     // Patient
     private Long totalAppointments;

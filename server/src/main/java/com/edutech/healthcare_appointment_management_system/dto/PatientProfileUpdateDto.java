@@ -1,5 +1,6 @@
 package com.edutech.healthcare_appointment_management_system.dto;
 
+/** Profile fields a patient may change. */
 public class PatientProfileUpdateDto {
     private String name;
     private String phone;

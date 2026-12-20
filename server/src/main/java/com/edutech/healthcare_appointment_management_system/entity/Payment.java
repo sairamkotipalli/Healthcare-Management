@@ -3,6 +3,7 @@ package com.edutech.healthcare_appointment_management_system.entity;
 import javax.persistence.*;
 import java.time.LocalDateTime;
 
+/** An invoice for an appointment. */
 @Entity
 @Table(name = "payments")
 public class Payment {

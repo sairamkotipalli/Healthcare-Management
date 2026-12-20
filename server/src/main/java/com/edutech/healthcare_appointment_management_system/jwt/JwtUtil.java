@@ -15,6 +15,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Function;
 
+/** Creates and checks sign-in tokens, signed with JWT_SECRET. */
 @Component
 public class JwtUtil {
 

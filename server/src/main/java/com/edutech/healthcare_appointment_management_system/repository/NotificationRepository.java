@@ -7,6 +7,7 @@ import com.edutech.healthcare_appointment_management_system.entity.Notification;
 
 import java.util.List;
 
+/** Database access for notifications. */
 @Repository
 public interface NotificationRepository extends JpaRepository<Notification, Long> {
     List<Notification> findByUserIdOrderByTimestampDesc(Long userId);
