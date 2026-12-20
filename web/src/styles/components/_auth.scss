@@ -38,7 +38,8 @@
     span { display: block; color: var(--text-muted); font-size: 0.925rem; }
   }
 
-  .password-rules { margin-top: 0.4rem; color: var(--text-muted); font-size: 0.925rem; }
+  .form-group:has(+ .password-rules) { margin-bottom: 0.4rem; }
+  .password-rules { margin-bottom: 1.1rem; color: var(--text-muted); font-size: 0.925rem; }
   .password-rules .met { color: var(--success); }
   .password-rules li::before { content: '–'; display: inline-block; width: 1.1em; }
   .password-rules .met::before { content: '✓'; }

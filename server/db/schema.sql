@@ -61,6 +61,7 @@ CREATE TABLE `doctor_availability` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- Doctor details. Sign-in data is in users. consultation_fee is the price for new bookings.
+-- Booking needs availability = AVAILABLE and a time inside work_days (MONDAY,TUESDAY,...), work_start and work_end.
 CREATE TABLE `doctors` (
   `id` bigint NOT NULL AUTO_INCREMENT,
   `availability` varchar(255) DEFAULT NULL,
@@ -69,6 +70,9 @@ CREATE TABLE `doctors` (
   `name` varchar(255) NOT NULL,
   `phone` varchar(255) DEFAULT NULL,
   `specialty` varchar(255) NOT NULL,
+  `work_days` varchar(70) DEFAULT NULL,
+  `work_start` time DEFAULT NULL,
+  `work_end` time DEFAULT NULL,
   `user_id` bigint NOT NULL,
   PRIMARY KEY (`id`),
   KEY `FKe9pf5qtxxkdyrwibaevo9frtk` (`user_id`),

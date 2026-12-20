@@ -26,7 +26,7 @@ public class Payment {
     @JoinColumn(name = "doctor_id", nullable = false)
     private Doctor doctor;
 
-    private LocalDateTime paymentDate;
+    private LocalDateTime paymentDate; // empty until paid
 
     public Payment() {}
 
@@ -93,7 +93,6 @@ public class Payment {
 
     @PrePersist
     protected void onCreate() {
-        this.paymentDate = LocalDateTime.now();
         if (this.status == null) this.status = "PENDING";
     }
 

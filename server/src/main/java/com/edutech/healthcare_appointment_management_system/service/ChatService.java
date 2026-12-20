@@ -100,8 +100,10 @@ public class ChatService {
                     
                     session.setState("IDLE");
                     return new ChatResponse("Your appointment is booked for " + dto.getAppointmentTime() + ".", "bot");
+                } catch (IllegalStateException e) {
+                    return new ChatResponse(e.getMessage() + ". Enter another time, for example 2027-05-20 10:00.", "bot");
                 } catch (Exception e) {
-                    return new ChatResponse("That time could not be booked. It may be taken. Enter another, for example 2027-05-20 10:00.", "bot");
+                    return new ChatResponse("That time could not be booked. Enter another, for example 2027-05-20 10:00.", "bot");
                 }
         }
 

@@ -15,6 +15,7 @@ import com.edutech.healthcare_appointment_management_system.entity.Doctor;
 import com.edutech.healthcare_appointment_management_system.entity.Patient;
 import com.edutech.healthcare_appointment_management_system.entity.Receptionist;
 import com.edutech.healthcare_appointment_management_system.entity.User;
+import com.edutech.healthcare_appointment_management_system.entity.WorkingHours;
 import com.edutech.healthcare_appointment_management_system.repository.DoctorRepository;
 import com.edutech.healthcare_appointment_management_system.repository.PatientRepository;
 import com.edutech.healthcare_appointment_management_system.repository.ReceptionistRepository;
@@ -59,7 +60,7 @@ public class ProfileController {
             dto.setName(d.getName());
             dto.setPhone(d.getPhone());
             dto.setSpecialty(d.getSpecialty());
-            dto.setAvailability(d.getAvailability());
+            dto.setWorkingHours(d.getWorkingHours());
             dto.setConsultationFee(d.getConsultationFee());
         } else if (user.getRole().equals("RECEPTIONIST")) {
             Receptionist r = receptionistRepository.findByUserUsername(username).orElseThrow();
@@ -76,6 +77,8 @@ public class ProfileController {
     public ResponseEntity<Map<String, String>> updateMyProfile(@RequestBody ProfileDTO dto) {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
         User user = userService.findByUsername(username);
+        // Before anything is saved, so a refused request changes nothing
+        if (dto.getWorkingHours() != null) WorkingHours.checked(dto.getWorkingHours());
 
         if (dto.getEmail() != null) user.setEmail(dto.getEmail());
         userRepository.save(user);
@@ -92,7 +95,7 @@ public class ProfileController {
             if (dto.getName() != null) d.setName(dto.getName());
             if (dto.getPhone() != null) d.setPhone(dto.getPhone());
             if (dto.getSpecialty() != null) d.setSpecialty(dto.getSpecialty());
-            if (dto.getAvailability() != null) d.setAvailability(dto.getAvailability());
+            if (dto.getWorkingHours() != null) d.setWorkingHours(dto.getWorkingHours());
             if (dto.getConsultationFee() != null) d.setConsultationFee(dto.getConsultationFee());
             doctorRepository.save(d);
         } else if (user.getRole().equals("RECEPTIONIST")) {

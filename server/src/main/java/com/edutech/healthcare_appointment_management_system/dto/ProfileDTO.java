@@ -1,5 +1,7 @@
 package com.edutech.healthcare_appointment_management_system.dto;
 
+import com.edutech.healthcare_appointment_management_system.entity.WorkingHours;
+
 /** Profile of any role. Fields that do not apply to the role stay null. */
 public class ProfileDTO {
     private String name;
@@ -9,7 +11,7 @@ public class ProfileDTO {
     private String profileImageUrl;
     private Double consultationFee; // Only for Doctor
     private String specialty; // Only for Doctor
-    private String availability; // Only for Doctor
+    private WorkingHours workingHours; // Only for Doctor
     private String address; // Only for Patient
     private Integer age; // Only for Patient
     
@@ -36,8 +38,8 @@ public class ProfileDTO {
     public String getSpecialty() { return specialty; }
     public void setSpecialty(String specialty) { this.specialty = specialty; }
     
-    public String getAvailability() { return availability; }
-    public void setAvailability(String availability) { this.availability = availability; }
+    public WorkingHours getWorkingHours() { return workingHours; }
+    public void setWorkingHours(WorkingHours workingHours) { this.workingHours = workingHours; }
     
     public String getAddress() { return address; }
     public void setAddress(String address) { this.address = address; }

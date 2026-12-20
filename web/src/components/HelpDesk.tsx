@@ -1,28 +1,32 @@
 'use client';
+import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { api } from '@/lib/api';
 import { forServer } from '@/lib/appointments';
+import { DAY_AND_TIME, formatDate } from '@/lib/format';
 import type { Doctor, Role, User } from '@/lib/types';
 import { appointmentsChanged } from '@/lib/useData';
+import { closedReason } from '@/lib/workingHours';
+import { SlotPicker } from './SlotPicker';
 
 interface Choice { label: string; value: string; }
-interface Line { id: number; text: string; mine?: boolean; choices?: Choice[]; askTime?: boolean; }
+interface Line { id: number; text: string; mine?: boolean; choices?: Choice[]; askTime?: Doctor; link?: { href: string; label: string }; }
 
 /** The question that waits for an answer. null: nothing is going on, so a message is a new request. */
-type Step = 'reason' | 'patient' | 'doctor' | 'time' | 'notes' | 'hours' | null;
+type Step = 'reason' | 'patient' | 'doctor' | 'time' | 'notes' | null;
 
 const REASONS = ['Fever / Cough', 'Headache', 'Body Pain', 'General Checkup'].map(r => ({ label: r, value: r }));
 
 const GREETING: Record<Role, string> = {
   PATIENT: 'Type "book appointment" to arrange a visit, or ask about your records.',
-  DOCTOR: 'Type "update availability" to change your working hours.',
+  DOCTOR: 'Type "working hours" to change when patients can book you.',
   RECEPTIONIST: 'Type "book appointment" to book for a patient.',
   ADMIN: 'How can we help?',
 };
 
 /**
- * Help desk window. It follows fixed questions to book a visit or change working hours, and sends
- * anything else to the server, which answers by keyword.
+ * Help desk window. It follows fixed questions to book a visit, and sends anything
+ * else to the server, which answers by keyword.
  */
 export function HelpDesk({ user }: { user: User }) {
   const nextId = useRef(1);
@@ -33,6 +37,7 @@ export function HelpDesk({ user }: { user: User }) {
   const [waiting, setWaiting] = useState(false);
   const [step, setStep] = useState<Step>(null);
   const answers = useRef({ notes: '', patientId: 0, doctorId: 0, time: '' });
+  const offered = useRef<Doctor[]>([]);
   const list = useRef<HTMLDivElement>(null);
 
   useEffect(() => { list.current?.scrollTo({ top: list.current.scrollHeight }); }, [lines, open]);
@@ -41,7 +46,7 @@ export function HelpDesk({ user }: { user: User }) {
   const ask = (next: Step, line: Omit<Line, 'id'>) => { setStep(next); add(line); };
 
   async function askDoctor(question = 'Choose a doctor:') {
-    const doctors = await api<Doctor[]>('/patient/doctors', { quiet: true });
+    const doctors = offered.current = (await api<Doctor[]>('/patient/doctors', { quiet: true })).filter(d => !closedReason(d));
     if (!doctors.length) return ask(null, { text: 'No doctors are available right now.' });
     ask('doctor', { text: question, choices: doctors.map(d => ({ label: `Dr. ${d.name} (${d.specialty})`, value: String(d.id) })) });
   }
@@ -70,20 +75,19 @@ export function HelpDesk({ user }: { user: User }) {
       case 'patient':
         known.patientId = Number(value);
         return known.patientId > 0 ? askDoctor() : add({ text: "That is not a number. Enter the patient's number:" });
-      case 'doctor':
-        known.doctorId = Number(value);
-        return known.doctorId > 0 ? ask('time', { text: 'Choose a date and time:', askTime: true }) : askDoctor('Please choose one of these doctors:');
+      case 'doctor': {
+        const doctor = offered.current.find(d => d.id === Number(value));
+        if (!doctor) return askDoctor('Please choose one of these doctors:');
+        known.doctorId = doctor.id;
+        return ask('time', { text: 'Choose a date and time:', askTime: doctor });
+      }
       case 'time':
-        if (isNaN(new Date(value).getTime())) return add({ text: 'Please use the date and time field above.' });
+        if (isNaN(new Date(value).getTime())) return ask('time', { text: 'Please choose one of these times, or type "stop".', askTime: offered.current.find(d => d.id === known.doctorId) });
         known.time = value;
         return user.role === 'PATIENT' ? book() : ask('notes', { text: 'Any notes? Type "none" to skip.' });
       case 'notes':
         known.notes = value.toLowerCase() === 'none' ? '' : value;
         return book();
-      case 'hours':
-        setStep(null);
-        await api('/doctor/availability', { method: 'POST', body: { availability: value }, quiet: true });
-        return add({ text: `Your working hours are now: ${value}` });
     }
   }
 
@@ -93,8 +97,8 @@ export function HelpDesk({ user }: { user: User }) {
     const wantsVisit = /book|schedule/.test(words) && words.includes('appointment');
     if (wantsVisit && user.role === 'PATIENT') return ask('reason', { text: 'What is the visit for?', choices: REASONS });
     if (wantsVisit && user.role === 'RECEPTIONIST') return ask('patient', { text: "Enter the patient's number (shown in the booking list):" });
-    if (user.role === 'DOCTOR' && words.includes('availability') && /update|change|set/.test(words)) {
-      return ask('hours', { text: 'Enter your working hours, for example Mon-Fri 9 AM-5 PM:' });
+    if (user.role === 'DOCTOR' && /availability|hours/.test(words)) {
+      return add({ text: 'Choose your working days and hours in your profile. To stop new bookings for a while, switch to "Busy" on your dashboard.', link: { href: '/profile', label: 'Open profile' } });
     }
     const { reply } = await api<{ reply: string }>('/chat/process', { method: 'POST', body: { message, role: user.role }, quiet: true });
     add({ text: reply });
@@ -136,11 +140,12 @@ export function HelpDesk({ user }: { user: User }) {
                     </div>
                   )}
                   {line.askTime && (
-                    <div className="choices">
-                      <input type="datetime-local" className="form-control" aria-label="Date and time" value={time} onChange={event => setTime(event.target.value)} />
-                      <button type="button" className="btn btn-sm btn-primary" disabled={!time} onClick={() => send(time, time.replace('T', ' '))}>Use this time</button>
+                    <div>
+                      <SlotPicker doctor={line.askTime} onChange={setTime} />
+                      <button type="button" className="btn btn-primary btn-block use-time" disabled={!time || waiting} onClick={() => send(time, formatDate(time, DAY_AND_TIME))}>Use this time</button>
                     </div>
                   )}
+                  {line.link && <div className="choices"><Link className="btn btn-sm btn-outline" href={line.link.href} onClick={() => setOpen(false)}>{line.link.label}</Link></div>}
                 </div>
               ))}
               {waiting && <p className="muted">Writing a reply...</p>}

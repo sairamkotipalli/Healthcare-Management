@@ -39,11 +39,17 @@ public class DoctorService {
     public Doctor updateAvailability(String username, TimeDto dto) {
         Doctor doctor = doctorRepository.findByUserUsername(username)
                 .orElseThrow(() -> new ResourceNotFoundException("Doctor not found: " + username));
-        doctor.setAvailability(dto.getAvailability());
+        String state = dto.getAvailability();
+        if (!"AVAILABLE".equals(state) && !"UNAVAILABLE".equals(state)) {
+            throw new IllegalArgumentException("Availability must be AVAILABLE or UNAVAILABLE");
+        }
+        doctor.setAvailability(state);
         doctor = doctorRepository.save(doctor);
 
         notificationService.createNotification(doctor.getUser().getId(),
-                "Your availability has been updated to: " + dto.getAvailability(), "AVAILABILITY");
+                "AVAILABLE".equals(state)
+                        ? "You are shown as available. Patients can book you again."
+                        : "You are shown as busy. Nobody can book you until you change it back.", "AVAILABILITY");
         log.info("Doctor {} updated availability: {}", username, dto.getAvailability());
         return doctor;
     }

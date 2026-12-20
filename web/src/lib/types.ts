@@ -6,11 +6,16 @@ export interface User { token: string; userId: number; username: string; role: R
 
 export interface Patient { id: number; name: string; phone?: string; address?: string; }
 
+/** Times are "HH:mm". One start and end applies to all days. */
+export interface WorkingHours { days: string[]; start: string; end: string; }
+
 export interface Doctor {
   id: number;
   name: string;
   specialty: string;
-  availability?: string;
+  /** The doctor's own switch. */
+  availability?: 'AVAILABLE' | 'UNAVAILABLE';
+  workingHours?: WorkingHours | null;
   email?: string;
   phone?: string;
   photoUrl?: string | null;
@@ -57,6 +62,7 @@ export interface Profile {
   role?: Role;
   profileImageUrl?: string | null;
   specialty?: string;
+  workingHours?: WorkingHours | null;
   consultationFee?: number;
   age?: number;
   address?: string;

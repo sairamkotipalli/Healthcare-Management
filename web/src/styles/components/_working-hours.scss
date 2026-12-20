@@ -1,0 +1,18 @@
+// Working days as buttons, with start and end below
+.working-hours {
+  min-width: 0; margin-inline: 0; padding: 0; border: 0;    // browsers draw a box around a fieldset
+  legend { padding: 0; }
+
+  .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+  .week-day {
+    min-height: 44px; padding: 0; border: 1px solid var(--border-strong); border-radius: var(--radius); background: var(--surface); font-weight: 600;
+    &:hover { border-color: var(--primary); background: var(--primary-tint); }
+    &.selected { background: var(--primary); border-color: var(--primary); color: #fff; }
+  }
+
+  .hours { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.25rem; margin-top: 0.75rem; }
+  .hours span { display: block; margin-bottom: 0.2rem; color: var(--text-muted); font-size: 0.925rem; }
+  .hint { margin-top: 0.4rem; font-size: 0.925rem; }
+
+  @media (max-width: 480px) { .week { gap: 4px; } .week-day { font-size: 0.9rem; } .hours { column-gap: 0.75rem; } }
+}

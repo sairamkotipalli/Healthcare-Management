@@ -11,10 +11,11 @@ import { formatDate, localDay } from '@/lib/format';
 import { toast } from '@/lib/toast';
 import type { Appointment, Doctor, Stats } from '@/lib/types';
 import { useData } from '@/lib/useData';
+import { describeHours } from '@/lib/workingHours';
 
-const STATES = [
+const STATES: { value: Doctor['availability']; label: string; message: string }[] = [
   { value: 'AVAILABLE', label: 'Available', message: 'You are shown as available' },
-  { value: 'UNAVAILABLE', label: 'Busy', message: 'You are shown as busy' },
+  { value: 'UNAVAILABLE', label: 'Busy', message: 'You are shown as busy. Nobody can book you now.' },
 ];
 
 /** A doctor's start page: today's visits, key figures, the week ahead and the available/busy switch. */
@@ -49,6 +50,12 @@ export function DoctorDashboard() {
         <div>
           <h1>Today&apos;s schedule</h1>
           <p className="page-subtitle">{profile && `Dr. ${profile.name}, `}{formatDate(new Date(), 'EEEE, d MMMM y')}</p>
+          {profile && (
+            <p className="page-subtitle">
+              {profile.workingHours ? `Working hours: ${describeHours(profile.workingHours)}. ` : 'Nobody can book you until you set your working hours. '}
+              <Link href="/profile">{profile.workingHours ? 'Change' : 'Set working hours'}</Link>
+            </p>
+          )}
         </div>
         {profile && (
           <div className="availability">

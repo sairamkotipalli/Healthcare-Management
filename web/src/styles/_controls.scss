@@ -85,6 +85,15 @@
   &.is-invalid { border-color: var(--danger); }
 }
 textarea.form-control { resize: vertical; }
+
+// Browsers push their own arrow against the edge and draw it differently, so every drop-down gets this one
+select.form-control {
+  appearance: none;
+  padding-right: 2.5rem;
+  background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2354646f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E") no-repeat right 0.75rem center;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
 .form-control + .form-control { margin-top: 0.5rem; }
 
 .invalid-feedback { display: block; margin-top: 0.3rem; color: var(--danger); font-size: 0.925rem; }

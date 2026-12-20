@@ -2,6 +2,7 @@ package com.edutech.healthcare_appointment_management_system.repository;
 
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -9,8 +10,11 @@ import org.springframework.stereotype.Repository;
 
 import com.edutech.healthcare_appointment_management_system.entity.Appointment;
 
+import javax.persistence.LockModeType;
+
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Appointment queries. The entity graphs load patient and doctor in the same query;
@@ -18,6 +22,11 @@ import java.util.List;
  */
 @Repository
 public interface AppointmentRepository extends JpaRepository<Appointment, Long> {
+    /** For status changes: a second request waits, then sees the new status. Prevents billing a visit twice. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT a FROM Appointment a WHERE a.id = :id")
+    Optional<Appointment> findLockedById(@Param("id") Long id);
+
     @EntityGraph(attributePaths = {"patient", "doctor"})
     List<Appointment> findByPatientIdOrderById(Long patientId);
     @EntityGraph(attributePaths = {"patient", "doctor"})

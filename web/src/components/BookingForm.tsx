@@ -8,6 +8,7 @@ import { useData } from '@/lib/useData';
 import { DoctorPicker } from './DoctorPicker';
 import { Field } from './Field';
 import { Modal } from './Modal';
+import { PickList } from './PickList';
 import { SlotPicker } from './SlotPicker';
 
 interface Props {
@@ -23,7 +24,6 @@ interface Props {
 export function BookingForm({ forReception = false, moving, onClose, onSaved }: Props) {
   const { data: doctors = [] } = useData<Doctor[]>(moving ? null : '/patient/doctors');
   const { data: patients = [] } = useData<Patient[]>(forReception && !moving ? '/receptionist/patients' : null);
-  const [search, setSearch] = useState('');
   const [patientId, setPatientId] = useState<number | null>(moving?.patient.id ?? null);
   const [doctorId, setDoctorId] = useState<number | null>(moving?.doctor.id ?? null);
   const [time, setTime] = useState('');
@@ -31,7 +31,7 @@ export function BookingForm({ forReception = false, moving, onClose, onSaved }: 
   const [checked, setChecked] = useState(false);     // show what is missing only after trying to save
   const [saving, setSaving] = useState(false);
 
-  const found = patients.filter(p => p.id === patientId || p.name.toLowerCase().includes(search.trim().toLowerCase()));
+  const doctor = moving?.doctor ?? doctors.find(d => d.id === doctorId) ?? null;
 
   async function save(event: FormEvent) {
     event.preventDefault();
@@ -56,14 +56,14 @@ export function BookingForm({ forReception = false, moving, onClose, onSaved }: 
         {moving && <p className="form-group">{moving.patient.name} with Dr. {moving.doctor.name}</p>}
 
         {forReception && !moving && (
-          <Field id="book-patient" label="Patient" error={checked && !patientId && 'Select a patient.'}>
-            <input type="search" className="form-control" aria-label="Find a patient by name" placeholder="Find by name"
-              value={search} onChange={event => setSearch(event.target.value)} onKeyDown={event => event.key === 'Enter' && event.preventDefault()} />
-            <select className="form-control" id="book-patient" value={patientId ?? ''} onChange={event => setPatientId(Number(event.target.value) || null)}>
-              <option value="">Select a patient</option>
-              {found.map(p => <option key={p.id} value={p.id}>{p.name} (No. {p.id})</option>)}
-            </select>
-          </Field>
+          <div className="form-group">
+            <p className="form-label">Patient</p>
+            <PickList items={patients} value={patientId} onChange={setPatientId} label="Patient" placeholder="Find a patient by name, phone or number"
+              text={p => `${p.name} ${p.phone ?? ''} ${p.id}`}>
+              {p => <span className="who"><strong>{p.name}</strong><span className="muted">No. {p.id}{p.phone && `, phone ${p.phone}`}</span></span>}
+            </PickList>
+            {checked && !patientId && <span className="invalid-feedback">Select a patient.</span>}
+          </div>
         )}
 
         {!moving && (
@@ -76,7 +76,7 @@ export function BookingForm({ forReception = false, moving, onClose, onSaved }: 
 
         <div className="form-group">
           <p className="form-label">Date and time</p>
-          <SlotPicker doctorId={doctorId} currentTime={moving?.appointmentTime} onChange={setTime} />
+          <SlotPicker doctor={doctor} currentTime={moving?.appointmentTime} onChange={setTime} />
           {checked && doctorId && !time && <span className="invalid-feedback">Choose a free time.</span>}
         </div>
 

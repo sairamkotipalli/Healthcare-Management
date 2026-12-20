@@ -4,7 +4,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { AuthFrame } from '@/components/AuthFrame';
 import { Field } from '@/components/Field';
+import { USUAL_HOURS, WorkingHoursPicker } from '@/components/WorkingHoursPicker';
 import { api } from '@/lib/api';
+import { SPECIALTIES } from '@/lib/specialties';
 import { toast } from '@/lib/toast';
 
 const ROLES = [
@@ -13,9 +15,6 @@ const ROLES = [
   { value: 'RECEPTIONIST', label: 'Receptionist', text: 'Book and move appointments', path: '/receptionist/register' },
 ];
 
-const SPECIALTIES = ['Cardiology', 'Dermatology', 'Endocrinology', 'Gastroenterology', 'General Medicine', 'Neurology', 'Oncology',
-  'Ophthalmology', 'Orthopedics', 'Pediatrics', 'Psychiatry', 'Radiology', 'Surgery', 'Urology'];
-
 const PASSWORD_RULES = [
   { label: 'At least 8 characters', test: /.{8,}/ },
   { label: 'An uppercase and a lowercase letter', test: /(?=.*[a-z])(?=.*[A-Z])/ },
@@ -23,7 +22,7 @@ const PASSWORD_RULES = [
   { label: 'A symbol: @ $ ! % * ? &', test: /[@$!%*?&]/ },
 ];
 
-const EMPTY = { name: '', username: '', email: '', phone: '', password: '', address: '', specialty: '', availability: '' };
+const EMPTY = { name: '', username: '', email: '', phone: '', password: '', address: '', specialty: '' };
 type Name = keyof typeof EMPTY;
 
 /** Sign-up for patients, doctors and reception staff. Administrators are created by the server. */
@@ -33,9 +32,10 @@ export function RegisterForm() {
   const [role, setRole] = useState(ROLES.find(r => r.value === asked) ?? ROLES[0]);
   const [values, setValues] = useState(EMPTY);
   const [left, setLeft] = useState<Partial<Record<Name, boolean>>>({});     // fields the person has been in
+  const [hours, setHours] = useState(USUAL_HOURS);
   const [busy, setBusy] = useState(false);
 
-  const needs: Partial<Record<Name, string | false>> = {
+  const needs: Partial<Record<Name | 'hours', string | false>> = {
     name: !/^[A-Za-z ]*[A-Za-z][A-Za-z ]*$/.test(values.name) && 'Enter your name using letters and spaces.',
     username: !/^.{3,50}$/.test(values.username.trim()) && 'Choose a username of 3 to 50 characters.',
     email: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim()) && 'Enter a valid email address.',
@@ -44,7 +44,7 @@ export function RegisterForm() {
     ...(role.value === 'PATIENT' && { address: !values.address.trim() && 'Enter your address.' }),
     ...(role.value === 'DOCTOR' && {
       specialty: !values.specialty && 'Select your specialty.',
-      availability: !values.availability.trim() && 'Enter your working hours.',
+      hours: !hours.days.length && 'Choose at least one working day.',
     }),
   };
 
@@ -64,10 +64,10 @@ export function RegisterForm() {
     if (gap) return document.getElementById(`reg-${gap[0]}`)?.focus();
 
     setBusy(true);
-    const { address, specialty, availability, ...shared } = values;
+    const { address, specialty, ...shared } = values;
     const details = { ...shared, username: shared.username.trim(), email: shared.email.trim() };
     try {
-      await api(role.path, { method: 'POST', body: { ...details, ...(role.value === 'PATIENT' && { address }), ...(role.value === 'DOCTOR' && { specialty, availability }) } });
+      await api(role.path, { method: 'POST', body: { ...details, ...(role.value === 'PATIENT' && { address }), ...(role.value === 'DOCTOR' && { specialty, workingHours: hours }) } });
       toast.success('Account created. You can sign in now.');
       router.push(`/login?username=${encodeURIComponent(details.username)}`);
     } catch {
@@ -99,18 +99,16 @@ export function RegisterForm() {
             </div>
             {role.value === 'PATIENT' && <Field {...field('address')} label="Address" autoComplete="street-address" onChange={event => set('address', event.target.value)} />}
             {role.value === 'DOCTOR' && (
-              <>
-                <Field id="reg-specialty" label="Specialty" required error={left.specialty && needs.specialty}>
-                  <select className="form-control" id="reg-specialty" aria-invalid={!!(left.specialty && needs.specialty)} value={values.specialty}
-                    onBlur={() => setLeft(all => ({ ...all, specialty: true }))} onChange={event => set('specialty', event.target.value)}>
-                    <option value="">Select a specialty</option>
-                    {SPECIALTIES.map(s => <option key={s}>{s}</option>)}
-                  </select>
-                </Field>
-                <Field {...field('availability')} label="Working hours" placeholder="Mon-Fri, 9 AM to 5 PM" onChange={event => set('availability', event.target.value)} />
-              </>
+              <Field id="reg-specialty" label="Specialty" required error={left.specialty && needs.specialty}>
+                <select className="form-control" id="reg-specialty" aria-invalid={!!(left.specialty && needs.specialty)} value={values.specialty}
+                  onBlur={() => setLeft(all => ({ ...all, specialty: true }))} onChange={event => set('specialty', event.target.value)}>
+                  <option value="">Select a specialty</option>
+                  {SPECIALTIES.map(s => <option key={s}>{s}</option>)}
+                </select>
+              </Field>
             )}
           </div>
+          {role.value === 'DOCTOR' && <WorkingHoursPicker id="reg-hours" value={hours} onChange={setHours} hint="Patients can only book within these hours. You can change them in your profile." />}
           <div className="form-actions">
             <button className="btn btn-primary" type="submit" disabled={busy}>{busy ? 'Creating account...' : 'Create account'}</button>
           </div>

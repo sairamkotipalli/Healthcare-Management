@@ -15,6 +15,7 @@ import com.edutech.healthcare_appointment_management_system.entity.Doctor;
 import com.edutech.healthcare_appointment_management_system.entity.Patient;
 import com.edutech.healthcare_appointment_management_system.entity.Receptionist;
 import com.edutech.healthcare_appointment_management_system.entity.User;
+import com.edutech.healthcare_appointment_management_system.entity.WorkingHours;
 import com.edutech.healthcare_appointment_management_system.exception.ResourceNotFoundException;
 import com.edutech.healthcare_appointment_management_system.repository.DoctorRepository;
 import com.edutech.healthcare_appointment_management_system.repository.PatientRepository;
@@ -76,6 +77,7 @@ public class UserService implements UserDetailsService {
         if (req.getSpecialty() == null || req.getSpecialty().isBlank()) {
             throw new IllegalArgumentException("Specialty is required for doctors");
         }
+        WorkingHours hours = WorkingHours.checked(req.getWorkingHours());
         validateUniqueUser(req);
         User user = User.builder()
                 .username(req.getUsername())
@@ -88,10 +90,12 @@ public class UserService implements UserDetailsService {
         Doctor doctor = Doctor.builder()
                 .name(req.getName())
                 .specialty(req.getSpecialty())
-                .availability(req.getAvailability() != null ? req.getAvailability() : "Not set")
+                .availability("AVAILABLE")
                 .email(req.getEmail())
+                .phone(req.getPhone())
                 .user(user)
                 .build();
+        doctor.setWorkingHours(hours);
         doctorRepository.save(doctor);
         log.info("Doctor registered: {}", user.getUsername());
         return user;

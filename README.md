@@ -59,12 +59,12 @@ Dates are counted from today, so run it again on the day of a demonstration. Nev
 | Table | Purpose |
 | --- | --- |
 | `users` | Sign-in accounts of every role |
-| `patients`, `doctors`, `receptionists` | Details for each role, linked to `users` |
+| `patients`, `doctors`, `receptionists` | Details for each role, linked to `users`. `doctors` also holds working days and hours: nobody can book outside them |
 | `appointments` | Visits, their status and fee |
 | `doctor_availability` | Time slots; a booked slot cannot be booked again |
 | `medical_records`, `medical_record_prescriptions` | Result of a visit and its medicines |
 | `file_reports` | Files attached to a record |
-| `payments` | Invoices |
+| `payments` | Invoices. Completing a visit creates an unpaid one; reception marks it as paid |
 | `notifications` | Messages to users |
 | `health_tips`, `campaigns` | Public health information |
 | `audit_logs` | Reserved, not used yet |

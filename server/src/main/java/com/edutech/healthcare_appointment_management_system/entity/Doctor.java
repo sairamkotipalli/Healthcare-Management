@@ -21,7 +21,12 @@ public class Doctor {
     @Column(nullable = false)
     private String specialty;
 
+    /** AVAILABLE or UNAVAILABLE: the doctor's own switch. While unavailable nobody can book. */
     private String availability;
+
+    /** Null until the doctor has chosen them; until then nobody can book. */
+    @Embedded
+    private WorkingHours workingHours;
 
     @Column(nullable = false)
     private String email;
@@ -98,6 +103,14 @@ public class Doctor {
 
     public void setAvailability(String availability) {
         this.availability = availability;
+    }
+
+    public WorkingHours getWorkingHours() {
+        return workingHours;
+    }
+
+    public void setWorkingHours(WorkingHours workingHours) {
+        this.workingHours = workingHours;
     }
 
     public String getEmail() {

@@ -2,10 +2,12 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { photoPath } from '@/components/Avatar';
 import { Field } from '@/components/Field';
+import { USUAL_HOURS, WorkingHoursPicker } from '@/components/WorkingHoursPicker';
 import { Skeleton } from '@/components/Skeleton';
 import { api } from '@/lib/api';
 import { titleCase } from '@/lib/format';
 import { ownPhoto } from '@/lib/session';
+import { SPECIALTIES } from '@/lib/specialties';
 import { useStore } from '@/lib/store';
 import { toast } from '@/lib/toast';
 import type { Profile } from '@/lib/types';
@@ -87,6 +89,7 @@ function DetailsForm({ profile, onSaved }: { profile: Profile; onSaved: (profile
     name: profile.name ?? '', email: profile.email ?? '', phone: profile.phone ?? '', specialty: profile.specialty ?? '',
     consultationFee: String(profile.consultationFee ?? ''), age: String(profile.age ?? ''), address: profile.address ?? '',
   });
+  const [hours, setHours] = useState(profile.workingHours ?? USUAL_HOURS);
   const [checked, setChecked] = useState(false);
   const [busy, setBusy] = useState(false);
   const badName = !values.name.trim();
@@ -102,11 +105,12 @@ function DetailsForm({ profile, onSaved }: { profile: Profile; onSaved: (profile
     event.preventDefault();
     setChecked(true);
     if (badName || badEmail) return;
+    if (profile.role === 'DOCTOR' && !hours.days.length) return document.getElementById('pf-hours')?.focus();
     setBusy(true);
     const { age, consultationFee, specialty, address, ...shared } = values;
     const changes = {
       ...shared,
-      ...(profile.role === 'DOCTOR' && { specialty, consultationFee: consultationFee === '' ? undefined : Number(consultationFee) }),
+      ...(profile.role === 'DOCTOR' && { specialty, workingHours: hours, consultationFee: consultationFee === '' ? undefined : Number(consultationFee) }),
       ...(profile.role === 'PATIENT' && { address, age: age === '' ? undefined : Number(age) }),
     };
     try {
@@ -123,9 +127,21 @@ function DetailsForm({ profile, onSaved }: { profile: Profile; onSaved: (profile
         <Field {...input('name')} label="Full name" autoComplete="name" error={checked && badName && 'Enter your name.'} />
         <Field {...input('email')} label="Email" type="email" autoComplete="email" error={checked && badEmail && 'Enter a valid email address.'} />
         <Field {...input('phone')} label="Phone" type="tel" autoComplete="tel" />
-        {profile.role === 'DOCTOR' && <><Field {...input('specialty')} label="Specialty" /><Field {...input('consultationFee')} label="Consultation fee (₹)" type="number" min="0" /></>}
+        {profile.role === 'DOCTOR' && (
+          <>
+            <Field id="pf-specialty" label="Specialty">
+              <select className="form-control" id="pf-specialty" value={values.specialty} onChange={event => setValues(all => ({ ...all, specialty: event.target.value }))}>
+                {/* Keeps a specialty that was entered before this list existed */}
+                {!SPECIALTIES.includes(values.specialty) && <option>{values.specialty}</option>}
+                {SPECIALTIES.map(s => <option key={s}>{s}</option>)}
+              </select>
+            </Field>
+            <Field {...input('consultationFee')} label="Consultation fee (₹)" type="number" min="0" />
+          </>
+        )}
         {profile.role === 'PATIENT' && <><Field {...input('age')} label="Age" type="number" min="0" /><Field {...input('address')} label="Address" autoComplete="street-address" /></>}
       </div>
+      {profile.role === 'DOCTOR' && <WorkingHoursPicker id="pf-hours" value={hours} onChange={setHours} hint="New bookings follow these hours. Visits that are already booked stay as they are." />}
       <div className="form-actions"><button type="submit" className="btn btn-primary" disabled={busy}>{busy ? 'Saving...' : 'Save changes'}</button></div>
     </form>
   );

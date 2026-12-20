@@ -7,11 +7,12 @@ import org.springframework.stereotype.Repository;
 import com.edutech.healthcare_appointment_management_system.entity.Payment;
 
 import java.util.List;
+import java.util.Optional;
 
 /** Database access for invoices. */
 @Repository
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
-    List<Payment> findByDoctorId(Long doctorId);
+    Optional<Payment> findFirstByAppointmentId(Long appointmentId);
 
     @Override
     @EntityGraph(attributePaths = {"doctor", "appointment", "appointment.patient", "appointment.doctor"})

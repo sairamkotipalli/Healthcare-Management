@@ -16,6 +16,7 @@ import com.edutech.healthcare_appointment_management_system.entity.Appointment;
 import com.edutech.healthcare_appointment_management_system.entity.Doctor;
 import com.edutech.healthcare_appointment_management_system.entity.DoctorAvailability;
 import com.edutech.healthcare_appointment_management_system.entity.Patient;
+import com.edutech.healthcare_appointment_management_system.entity.WorkingHours;
 import com.edutech.healthcare_appointment_management_system.exception.ResourceNotFoundException;
 import com.edutech.healthcare_appointment_management_system.repository.AppointmentRepository;
 import com.edutech.healthcare_appointment_management_system.repository.DoctorAvailabilityRepository;
@@ -46,6 +47,7 @@ public class AppointmentService {
     @Autowired private PatientRepository patientRepository;
     @Autowired private DoctorRepository doctorRepository;
     @Autowired private NotificationService notificationService;
+    @Autowired private PaymentService paymentService;
     @Autowired private DoctorAvailabilityRepository availabilityRepository;
 
     /** A patient books for themself; the patient is taken from the sign-in, never from the request. */
@@ -133,9 +135,12 @@ public class AppointmentService {
 
     /** Moves an appointment. If the new time is taken, everything rolls back and the old time is kept. */
     public Appointment reschedule(Long appointmentId, AppointmentDto dto) {
-        Appointment appointment = appointmentRepository.findById(appointmentId)
+        Appointment appointment = appointmentRepository.findLockedById(appointmentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Appointment not found with id: " + appointmentId));
         requireNotCancelled(appointment);
+        if ("COMPLETED".equalsIgnoreCase(appointment.getStatus())) {
+            throw new IllegalStateException("This visit is already completed. Please book a new one.");
+        }
 
         String aptStr = dto.getAppointmentTime().replace("T", " ");
         if (aptStr.length() == 16) {
@@ -215,29 +220,36 @@ public class AppointmentService {
     }
 
     public Appointment updateStatus(Long appointmentId, String doctorUsername, String status) {
+        // Lock first: MySQL then shows the checks below what an earlier request has just saved
+        Appointment appointment = appointmentRepository.findLockedById(appointmentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Appointment not found with id: " + appointmentId));
         Doctor doctor = doctorRepository.findByUserUsername(doctorUsername)
                 .orElseThrow(() -> new ResourceNotFoundException("Doctor not found"));
-        Appointment appointment = appointmentRepository.findById(appointmentId)
-                .orElseThrow(() -> new ResourceNotFoundException("Appointment not found with id: " + appointmentId));
         if (!appointment.getDoctor().getId().equals(doctor.getId())) {
              throw new IllegalArgumentException("Not authorized to update this appointment");
         }
         requireNotCancelled(appointment);
+        if ("COMPLETED".equalsIgnoreCase(appointment.getStatus())) {
+            // A repeated click is harmless, but a billed visit cannot be reopened
+            if ("COMPLETED".equalsIgnoreCase(status)) return appointment;
+            throw new IllegalStateException("This visit is already completed");
+        }
         
-        if ("CANCELLED".equalsIgnoreCase(status) && !"CANCELLED".equalsIgnoreCase(appointment.getStatus())) {
+        if ("CANCELLED".equalsIgnoreCase(status)) {
             releaseSlot(doctor, appointment.getAppointmentTime());
         }
         
         appointment.setStatus(status);
-        Appointment savedAppointment = appointmentRepository.save(appointment);
-        
-        
-        return savedAppointment;
+        appointment = appointmentRepository.save(appointment);
+        if ("COMPLETED".equalsIgnoreCase(status)) {
+            paymentService.createForVisit(appointment);
+        }
+        return appointment;
     }
 
     /** A patient cancels their own upcoming appointment, which frees the slot for others. */
     public Appointment cancelByPatient(Long appointmentId, String username) {
-        Appointment appointment = appointmentRepository.findById(appointmentId)
+        Appointment appointment = appointmentRepository.findLockedById(appointmentId)
                 .filter(a -> a.getPatient().getUser().getUsername().equals(username))
                 .orElseThrow(() -> new ResourceNotFoundException("Appointment not found"));
         String status = appointment.getStatus();
@@ -270,6 +282,7 @@ public class AppointmentService {
      * transaction ends, so of two people booking the same time only one succeeds.
      */
     private void reserveSlot(Doctor doctor, LocalDateTime time) {
+        requireWorking(doctor, time);
         LocalTime clock = time.toLocalTime();
         DoctorAvailability free = null;
         for (DoctorAvailability slot : availabilityRepository.findByDoctorIdAndDate(doctor.getId(), time.toLocalDate())) {
@@ -290,6 +303,27 @@ public class AppointmentService {
         }
         free.setIsBooked(true);
         availabilityRepository.save(free);
+    }
+
+    /** The website only offers times that pass these checks; this stops every other way in. */
+    private static void requireWorking(Doctor doctor, LocalDateTime time) {
+        String name = "Dr. " + doctor.getName();
+        WorkingHours hours = doctor.getWorkingHours();
+        if ("UNAVAILABLE".equals(doctor.getAvailability())) {
+            throw new IllegalStateException(name + " is not accepting visits at the moment");
+        }
+        if (hours == null) {
+            throw new IllegalStateException(name + " has not set working hours yet");
+        }
+        if (time.isBefore(LocalDateTime.now())) {
+            throw new IllegalStateException("That time has already passed");
+        }
+        if (!hours.covers(time)) {
+            throw new IllegalStateException(name + " does not work at that time. Working hours: " + hours.describe());
+        }
+        if (!WorkingHours.onStep(time.toLocalTime())) {
+            throw new IllegalStateException("Visits start on the hour or at half past");
+        }
     }
 
     /** Gives the time back after a cancellation or a move. */

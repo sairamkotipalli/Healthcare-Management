@@ -170,8 +170,19 @@ CASES = {
         ('Chest X-ray', 'Referred for a cough lasting three weeks', 'Normal chest X-ray', [], 'Report shared with the referring doctor.', 18, 85, None, False, (120, 78))],
 }
 
+# Working days (0 is Monday) and hours, in the order of DOCTORS
+WEEK = [
+    ({0, 1, 2, 3, 4, 5}, 9, 20), ({0, 1, 2, 3, 4, 5}, 10, 20), ({0, 1, 2, 3, 4, 5}, 9, 19), ({0, 1, 2, 3, 4}, 9, 17),
+    ({0, 1, 2, 3, 4, 5}, 9, 18), ({0, 2, 4}, 10, 18), ({0, 1, 2, 3, 4}, 9, 16), ({1, 2, 3, 4, 5}, 10, 18),
+    ({0, 1, 2, 3, 4, 5}, 9, 17), ({0, 1, 3, 4}, 9, 15), ({1, 2, 3, 4}, 12, 20), ({0, 1, 2, 3, 4}, 9, 13),
+    ({0, 2, 3, 5}, 14, 20), ({0, 1, 2, 3, 4}, 9, 17), ({2, 3, 4, 5, 6}, 9, 18), ({0, 1, 2, 3, 4}, 10, 16),
+]
 KEY_PATIENTS, KEY_DOCTORS = 3, 3     # the first ones have logins for the demo, so they get more visits
 SLOTS = [dt.time(h, m) for h in (9, 10, 11, 12, 14, 15, 16, 17, 18, 19) for m in (0, 30)]
+
+
+for key_doctor in range(KEY_DOCTORS): WEEK[key_doctor][0].add(TODAY.weekday())     # so the demo also works on a Sunday
+DAY_NAMES = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']
 
 
 def q(v):
@@ -228,8 +239,14 @@ def limits(case):
     return (6, 18) if chronic and treated else (2, 40) if chronic else (2, 6) if treated else (1, 1)
 
 
-def open_case(p, doctor=None):
-    """A new problem for a patient, with a doctor of the right specialty."""
+def free_slots(d, day, after=None):
+    """Times inside the doctor's working hours that nobody has yet."""
+    days, start, end = WEEK[d]
+    return [s for s in SLOTS if day.weekday() in days and start <= s.hour < end and (d, day, s) not in taken and (after is None or s > after)]
+
+
+def open_case(p, day, doctor=None, after=None):
+    """A new problem for a patient, with a doctor of the right specialty who is free that day."""
     choices = []
     for specialty, cases in CASES.items():
         if PATIENTS[p][2] < 15 and specialty not in ('Pediatrics', 'Ophthalmology'): continue
@@ -237,7 +254,7 @@ def open_case(p, doctor=None):
             if c[2].startswith('Healthy') and threads[p]: continue     # no clean bill of health for someone under treatment
             if suits(c, p) and c not in [t['case'] for t in threads[p]]:
                 for d in doctor_of[specialty]:
-                    if doctor is None or d == doctor: choices.append((c, d))
+                    if (doctor is None or d == doctor) and free_slots(d, day, after): choices.append((c, d))
     if not choices: return None
     c, d = rnd.choice(choices)
     thread = {'case': c, 'doctor': d, 'visits': 0, 'last': None}
@@ -254,12 +271,12 @@ def add_visit(day, p=None, doctor=None, after=None):
     for person in order:
         if (person, day) in seen: continue
         ready = [t for t in threads[person] if (doctor is None or t['doctor'] == doctor)
-                 and t['visits'] < limits(t['case'])[0] and (day - t['last']).days >= limits(t['case'])[1]]
-        thread = rnd.choice(ready) if ready and rnd.random() < 0.75 else open_case(person, doctor) or (rnd.choice(ready) if ready else None)
+                 and free_slots(t['doctor'], day, after) and t['visits'] < limits(t['case'])[0] and (day - t['last']).days >= limits(t['case'])[1]]
+        thread = rnd.choice(ready) if ready and rnd.random() < 0.75 else open_case(person, day, doctor, after) or (rnd.choice(ready) if ready else None)
         if not thread: continue
-        free = [s for s in SLOTS if (thread['doctor'], day, s) not in taken and (after is None or s > after)]
-        if after is None and len(free) > 6: free = [s for s in free if s.hour < 18]
-        if not free: continue
+        free = free_slots(thread['doctor'], day, after)
+        early = [s for s in free if s.hour < 18]
+        if after is None and len(free) > 6 and early: free = early
         slot = rnd.choice(free)
         taken.add((thread['doctor'], day, slot)); seen.add((person, day))
         at = dt.datetime.combine(day, slot)
@@ -305,7 +322,8 @@ def body(p):
     return height, round(r.uniform(21.5, 28.5) * (height / 100) ** 2)
 
 
-doctors = [(d[4], d[3], d[0] + EMAIL, d[1], phone(i), d[2], doctor_user(i)) for i, d in enumerate(DOCTORS)]
+doctors = [(d[4], d[3], d[0] + EMAIL, d[1], phone(i), d[2], ','.join(DAY_NAMES[w] for w in sorted(WEEK[i][0])), dt.time(WEEK[i][1]), dt.time(WEEK[i][2]),
+            doctor_user(i)) for i, d in enumerate(DOCTORS)]
 patients = [(f'{STREETS[i % len(STREETS)]}, Chennai {600001 + i * 2}', p[2], body(i)[0], p[0], phone(100 + i), body(i)[1], patient_user(i)) for i, p in enumerate(PATIENTS)]
 reception = [(n, phone(300 + i), f'@u+{len(DOCTORS) + len(PATIENTS) + i + 1}') for i, (_, n) in enumerate(RECEPTION)]
 
@@ -362,7 +380,7 @@ for table, where in [('medical_record_prescriptions', 'medical_record_id IN (SEL
 for var, table in [('u', 'users'), ('p', 'patients'), ('d', 'doctors'), ('a', 'appointments'), ('r', 'medical_records')]:
     print(f'SET @{var} := (SELECT COALESCE(MAX(id), 0) FROM {table});')
 insert('users', 'dtype,email,password,profile_image_url,role,username', users, 'u')
-insert('doctors', 'availability,consultation_fee,email,name,phone,specialty,user_id', doctors, 'd')
+insert('doctors', 'availability,consultation_fee,email,name,phone,specialty,work_days,work_start,work_end,user_id', doctors, 'd')
 insert('patients', 'address,age,height,name,phone,weight,user_id', patients, 'p')
 insert('receptionists', 'name,phone,user_id', reception)
 insert('appointments', 'appointment_time,created_at,fee,is_reminded30m,is_reminded5m,notes,problem,status,doctor_id,patient_id', appointments, 'a')

@@ -1,6 +1,8 @@
 package com.edutech.healthcare_appointment_management_system.dto;
 
-/** Sign-up details for every role; specialty and availability are for doctors. */
+import com.edutech.healthcare_appointment_management_system.entity.WorkingHours;
+
+/** Sign-up details for every role; specialty and working hours are for doctors. */
 public class RegisterRequest {
 
     private String username;
@@ -10,11 +12,11 @@ public class RegisterRequest {
     private String phone;
     private String address;
     private String specialty;
-    private String availability;
+    private WorkingHours workingHours;
 
     public RegisterRequest() {}
 
-    public RegisterRequest(String username, String password, String email, String name, String phone, String address, String specialty, String availability) {
+    public RegisterRequest(String username, String password, String email, String name, String phone, String address, String specialty, WorkingHours workingHours) {
         this.username = username;
         this.password = password;
         this.email = email;
@@ -22,7 +24,7 @@ public class RegisterRequest {
         this.phone = phone;
         this.address = address;
         this.specialty = specialty;
-        this.availability = availability;
+        this.workingHours = workingHours;
     }
 
     public String getUsername() {
@@ -81,11 +83,11 @@ public class RegisterRequest {
         this.specialty = specialty;
     }
 
-    public String getAvailability() {
-        return availability;
+    public WorkingHours getWorkingHours() {
+        return workingHours;
     }
 
-    public void setAvailability(String availability) {
-        this.availability = availability;
+    public void setWorkingHours(WorkingHours workingHours) {
+        this.workingHours = workingHours;
     }
 }
